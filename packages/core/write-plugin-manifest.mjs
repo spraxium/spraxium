@@ -19,7 +19,7 @@ if (coreRange?.startsWith('workspace:')) {
   compatibility = range;
 
   if (range === '*' || range === '^' || range === '~') {
-    const coreManifest = new URL('../packages/core/package.json', import.meta.url);
+    const coreManifest = new URL('./package.json', import.meta.url);
     const { version } = JSON.parse(await readFile(coreManifest, 'utf8'));
     compatibility = range === '*' ? version : range + version;
   }

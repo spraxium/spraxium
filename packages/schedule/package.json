@@ -38,7 +38,7 @@
     "./spraxium.plugin.json": "./dist/spraxium.plugin.json"
   },
   "scripts": {
-    "build": "tsdown && node ../../scripts/write-plugin-manifest.mjs",
+    "build": "tsdown && node ../core/write-plugin-manifest.mjs",
     "dev": "tsdown --watch",
     "test": "vitest run"
   },
