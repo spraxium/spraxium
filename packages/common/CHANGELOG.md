@@ -1,5 +1,16 @@
 # @spraxium/common
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: Capture the original source of decorated slash commands for folder selection and support an explicit global scope on individual commands.
+
+### Patch Changes
+
+- Updated dependencies [59e4624]
+  - @spraxium/logger@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

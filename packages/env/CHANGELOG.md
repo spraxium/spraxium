@@ -1,5 +1,16 @@
 # @spraxium/env
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: Release alongside the framework 0.11.0 packages.
+
+### Patch Changes
+
+- Updated dependencies [59e4624]
+  - @spraxium/logger@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes
