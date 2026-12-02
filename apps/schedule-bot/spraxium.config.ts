@@ -3,5 +3,8 @@ import { scheduleConfig } from './config/schedule.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [scheduleConfig],
+
+  plugins: {
+    '@spraxium/schedule': scheduleConfig,
+  },
 }));

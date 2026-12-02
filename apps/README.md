@@ -15,7 +15,6 @@ If the documentation is not enough for a specific use case, start from one of th
 | components-bot | UI components | Buttons, selects, modals, FlowContext, and V2 container layouts |
 | guard-bot | Guards | Unified guard pipeline across slash commands and component handlers (buttons, selects, modals) |
 | i18n-components-bot | i18n + UI components | buildLocalized* builders, per-user locale resolution, dual-locale support (en-US / pt-BR) |
-| http-bot | Deprecated HTTP integration | HTTP controllers/services and API plugin setup |
 | i18n-bot | Internationalization | Locale files, per-user translation, and locale management commands |
 | schedule-bot | Scheduled tasks | AfterOnline, Timeout, Interval, Cron, and RunOnce usage |
 | signal-bot | Async signals | Webhook-driven events with SignalListener, OnSignal, and Zod schemas |
@@ -39,7 +38,7 @@ apps/<app-name>/
 
 Most apps also include:
 
-- config/ for plugin config (defineHttp, defineSchedule, defineSignal, etc.)
+- config/ for options imported by the plugins map in spraxium.config.ts
 - src/modules/ for feature modules and handlers
 
 ## Running an Example

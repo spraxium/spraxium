@@ -1,7 +1,7 @@
 import 'reflect-metadata';
-import { Inject, Injectable } from '@spraxium/common';
+import { Inject, Injectable, Optional, ReadonlyContainer } from '@spraxium/common';
 import type { SpraxiumOnBoot, SpraxiumOnShutdown } from '@spraxium/common';
-import { ConfigStore, ModuleLoader } from '@spraxium/core';
+import { ModuleLoader } from '@spraxium/core';
 import { logger } from '@spraxium/logger';
 import { Client, type Message } from 'discord.js';
 import { SIGNAL_MESSAGES, SIGNAL_METADATA_KEYS } from '../constants';
@@ -9,7 +9,7 @@ import type { OnSignalMetadata } from '../interfaces/on-signal-metadata.interfac
 import type { SignalConfig } from '../interfaces/signal-config.interface';
 import type { SignalEnvelope } from '../interfaces/signal-envelope.interface';
 import { NonceCache } from '../security/nonce-cache.service';
-import { defineSignal } from '../signal.config';
+import { SIGNAL_CONFIG } from '../signal-config.token';
 import { MethodSignalHandler } from './method-signal-handler';
 import { SignalProcessor } from './signal-processor.service';
 import { SignalRouter } from './signal-router.service';
@@ -23,7 +23,7 @@ const log = logger.child(CTX);
  */
 @Injectable()
 export class SignalRegistry implements SpraxiumOnBoot, SpraxiumOnShutdown {
-  private readonly scannerFn: (instance: unknown) => void;
+  private readonly scannerFn: (instance: unknown, scope?: ModuleLoader) => void;
   private messageHandler: ((message: Message) => void) | undefined;
   private bootPromise?: Promise<void>;
   private shutdownPromise?: Promise<void>;
@@ -33,6 +33,8 @@ export class SignalRegistry implements SpraxiumOnBoot, SpraxiumOnShutdown {
     @Inject(SignalProcessor) private readonly processor: SignalProcessor,
     @Inject(SignalRouter) private readonly router: SignalRouter,
     @Inject(NonceCache) private readonly nonceCache: NonceCache,
+    @Optional() @Inject(SIGNAL_CONFIG) private readonly options?: Readonly<SignalConfig>,
+    @Optional() @Inject(ReadonlyContainer) private readonly container?: ReadonlyContainer,
   ) {
     this.scannerFn = this.scan.bind(this);
     ModuleLoader.instanceScanners.add(this.scannerFn);
@@ -50,7 +52,7 @@ export class SignalRegistry implements SpraxiumOnBoot, SpraxiumOnShutdown {
   }
 
   private async start(): Promise<void> {
-    const config: SignalConfig | undefined = ConfigStore.getPluginConfig(defineSignal);
+    const config = this.options;
 
     if (!config) {
       log.warn(SIGNAL_MESSAGES.NO_CONFIG);
@@ -87,7 +89,8 @@ export class SignalRegistry implements SpraxiumOnBoot, SpraxiumOnShutdown {
     log.error(SIGNAL_MESSAGES.PROCESSING_FAILED);
   }
 
-  private scan(instance: unknown): void {
+  private scan(instance: unknown, scope?: ModuleLoader): void {
+    if (scope && this.container && scope.getContainer() !== this.container) return;
     if (!instance || typeof instance !== 'object') return;
 
     const proto = Object.getPrototypeOf(instance) as object;

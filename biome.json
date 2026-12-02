@@ -42,6 +42,7 @@
   "files": {
     "includes": [
       "**",
+      "!!packages/http",
       "!**/dist",
       "!**/node_modules",
       "!**/.spraxium",

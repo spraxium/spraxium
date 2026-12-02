@@ -3,5 +3,8 @@ import { componentsConfig } from './config/components.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [componentsConfig],
+
+  plugins: {
+    '@spraxium/components': componentsConfig,
+  },
 }));

@@ -4,6 +4,10 @@ import { loggerConfig } from './config/logger.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [componentsConfig],
+
+  plugins: {
+    '@spraxium/components': componentsConfig,
+  },
+
   logger: loggerConfig,
 }));

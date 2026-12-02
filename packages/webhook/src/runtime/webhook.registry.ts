@@ -1,24 +1,29 @@
 import 'reflect-metadata';
-import { Injectable } from '@spraxium/common';
-import { ConfigStore, ModuleLoader } from '@spraxium/core';
+import { Inject, Injectable, Optional, ReadonlyContainer } from '@spraxium/common';
+import { ModuleLoader } from '@spraxium/core';
 import { ANSI, logger } from '@spraxium/logger';
-import { WebhookClient } from 'discord.js';
+import { WebhookClient, type WebhookMessageCreateOptions } from 'discord.js';
+
 import { MESSAGES } from '../constants/messages.constant';
 import { WEBHOOK_METADATA_KEYS } from '../constants/metadata-keys.constant';
 import type { SendMethodMetadata } from '../interfaces/send-method-metadata.interface';
 import type { WebhookEntry } from '../interfaces/webhook-entry.interface';
-import { defineWebhook } from '../webhook.config';
+import { WEBHOOK_CONFIG } from '../webhook-config.token';
+import type { WebhookConfig } from '../interfaces/webhook-config.interface';
 
 @Injectable()
 export class WebhookRegistry {
   private readonly log = logger.child('WebhookRegistry');
   private readonly entries = new Map<string, WebhookEntry>();
-  private readonly scannerFn: (instance: unknown) => void;
+  private readonly scannerFn: (instance: unknown, scope?: ModuleLoader) => void;
   private errorHandler?: (name: string, error: Error) => void;
   private _globalUsername: string | undefined;
   private _globalAvatarUrl: string | undefined;
 
-  constructor() {
+  constructor(
+    @Optional() @Inject(WEBHOOK_CONFIG) private readonly options?: Readonly<WebhookConfig>,
+    @Optional() @Inject(ReadonlyContainer) private readonly container?: ReadonlyContainer,
+  ) {
     this.scannerFn = this.scan.bind(this);
     ModuleLoader.instanceScanners.add(this.scannerFn);
   }
@@ -34,7 +39,7 @@ export class WebhookRegistry {
   }
 
   boot(): void {
-    const config = ConfigStore.getPluginConfig(defineWebhook);
+    const config = this.options;
 
     if (!config || Object.keys(config.webhooks).length === 0) {
       this.log.warn(MESSAGES.NO_WEBHOOKS);
@@ -48,14 +53,18 @@ export class WebhookRegistry {
     this._globalUsername = config.globalUsername;
     this._globalAvatarUrl = config.globalAvatarUrl;
 
-    for (const [name, url] of Object.entries(config.webhooks)) {
+    for (const [name, webhook] of Object.entries(config.webhooks)) {
+      const url = typeof webhook === 'string' ? webhook : webhook.url;
+      const allowedMentions = typeof webhook === 'string' ? undefined : webhook.allowedMentions;
+
       if (!url) {
         this.log.warn(`Webhook "${name}" has an empty URL and will be skipped.`);
         continue;
       }
+
       try {
         const client = new WebhookClient({ url });
-        this.entries.set(name, { name, url, client });
+        this.entries.set(name, { name, url, client, allowedMentions });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         this.log.warn(`Webhook "${name}" has an invalid URL and will be skipped: ${message}`);
@@ -100,8 +109,10 @@ export class WebhookRegistry {
    * Returns a plain object with the registered global username/avatar values,
    * omitting keys that are not configured. Used by `@Send`-patched methods.
    */
-  private buildGlobalOptions(): Record<string, string> {
-    const out: Record<string, string> = {};
+  buildDefaultOptions(entry: WebhookEntry): WebhookMessageCreateOptions {
+    const out: WebhookMessageCreateOptions = {};
+    const allowedMentions = entry.allowedMentions ?? this.options?.allowedMentions;
+    if (allowedMentions) out.allowedMentions = allowedMentions;
     if (this._globalUsername) out.username = this._globalUsername;
     if (this._globalAvatarUrl) out.avatarURL = this._globalAvatarUrl;
     return out;
@@ -111,7 +122,8 @@ export class WebhookRegistry {
    * Scans each DI-instantiated class decorated with `@WebhookSender()` and wraps
    * any method decorated with `@Send(name)` to auto-dispatch the return value.
    */
-  private scan(instance: unknown): void {
+  private scan(instance: unknown, scope?: ModuleLoader): void {
+    if (scope && this.container && scope.getContainer() !== this.container) return;
     if (!instance || typeof instance !== 'object') return;
 
     const proto = Object.getPrototypeOf(instance) as object;
@@ -155,7 +167,8 @@ export class WebhookRegistry {
         return result;
       }
 
-      const globals = this.buildGlobalOptions();
+      const globals = this.buildDefaultOptions(entry);
+
       try {
         if (typeof result === 'string') {
           await entry.client.send({ content: result, ...globals });

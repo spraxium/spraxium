@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+
 import type { Command } from 'commander';
+
 import { BuildConstant, MessageConstant } from '../constants';
 import { BaseCommand } from '../core/base.command';
+import type { PluginTypesService } from '../service/plugin-types.service';
 import type { ProcessRunner } from '../service/process-runner.service';
 import type { CliLogger } from '../ui/cli.logger';
 
@@ -10,6 +13,7 @@ export class BuildCommand extends BaseCommand {
   constructor(
     logger: CliLogger,
     private readonly runner: ProcessRunner,
+    private readonly pluginTypes: PluginTypesService,
   ) {
     super(logger);
   }
@@ -30,12 +34,15 @@ export class BuildCommand extends BaseCommand {
       process.exit(1);
     }
 
+    await this.pluginTypes.sync(cwd);
     this.logger.step(MessageConstant.BUILD_TYPE_CHECKING);
+
     const typeOk = await this.runner.inherit('tsc', ['--noEmit', '--project', 'tsconfig.json']);
     if (!typeOk) {
       this.logger.result(false, MessageConstant.BUILD_TYPE_CHECK_FAILED);
       process.exit(1);
     }
+
     this.logger.result(true, MessageConstant.BUILD_TYPE_CHECK_PASSED);
 
     this.logger.step(MessageConstant.BUILD_COMPILING);
@@ -46,6 +53,7 @@ export class BuildCommand extends BaseCommand {
       this.logger.result(false, MessageConstant.BUILD_FAILED);
       process.exit(1);
     }
+
     this.logger.result(true, MessageConstant.BUILD_COMPLETE);
 
     this.logger.blank();
@@ -60,13 +68,16 @@ export class BuildCommand extends BaseCommand {
     return [
       'src/main.ts',
       'spraxium.config.ts',
+
       '--out-dir',
       BuildConstant.DEFAULT_OUT_DIR,
       '--format',
       'esm',
       '--platform',
       'node',
+
       '--clean',
+      '--sourcemap',
       '--no-dts',
     ];
   }

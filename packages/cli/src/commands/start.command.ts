@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ANSI, nativeLog } from '@spraxium/logger';
 import type { Command } from 'commander';
 import { execa } from 'execa';
+
 import { MessageConstant, UnicodeConstant } from '../constants';
 import { BaseCommand } from '../core/base.command';
 
@@ -40,7 +41,7 @@ export class StartCommand extends BaseCommand {
     if (opts.forceUnlock) childEnv.SPRAXIUM_FORCE_UNLOCK = '1';
     if (opts.lock === false) childEnv.SPRAXIUM_NO_LOCK = '1';
 
-    const child = execa(process.execPath, ['--import', swcLoaderHref, entry], {
+    const child = execa(process.execPath, ['--enable-source-maps', '--import', swcLoaderHref, entry], {
       stdio: 'inherit',
       env: childEnv,
     });

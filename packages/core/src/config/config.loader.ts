@@ -38,11 +38,14 @@ export class ConfigLoader {
 
     if (isProd) {
       const prodCandidates = [
+        join(root, '.spraxium', 'dist', 'spraxium.config.mjs'),
         join(root, '.spraxium', 'dist', 'spraxium.config.js'),
+        join(root, 'dist', 'spraxium.config.mjs'),
         join(root, 'dist', 'spraxium.config.js'),
         join(root, 'spraxium.config.js'),
         join(root, 'spraxium.config.mjs'),
       ];
+
       for (const p of prodCandidates) {
         if (existsSync(p)) return p;
       }

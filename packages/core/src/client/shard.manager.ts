@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { ANSI, logger, nativeLog } from '@spraxium/logger';
 import { type Shard, ShardingManager } from 'discord.js';
+
+import type { ResolvedPlugin } from '../config/interfaces/resolved-plugin.interface';
 import { spraxiumFatal } from '../utils';
 import { DEFAULT_SPAWN_DELAY } from './constants';
 import type { ShardEvalContext, ShardOptions, ShardStatus } from './interfaces';
@@ -8,11 +10,32 @@ import { ParentHookRegistry } from './parent-hook.registry';
 
 export class SpraxiumShardManager {
   private manager: ShardingManager | undefined;
+  private readonly pluginCleanups: Array<() => void | Promise<void>> = [];
 
   constructor(
     private readonly options: ShardOptions,
     private readonly token: string,
+    private readonly plugins: ReadonlyArray<ResolvedPlugin> = [],
   ) {}
+
+  private async startPluginHooks(manager: ShardingManager): Promise<void> {
+    for (const { definition, options } of this.plugins) {
+      const cleanup = await definition.onShardingManager?.(manager, options);
+      if (cleanup) this.pluginCleanups.push(cleanup);
+    }
+  }
+
+  private async shutdownPlugins(): Promise<void> {
+    const cleanups = this.pluginCleanups.splice(0).reverse();
+
+    for (const cleanup of cleanups) {
+      try {
+        await cleanup();
+      } catch (error) {
+        logger.error(error instanceof Error ? error.message : String(error));
+      }
+    }
+  }
 
   public async spawn(startedAt: number): Promise<void> {
     const { totalShards, shardList, respawn = true, spawnDelay = DEFAULT_SPAWN_DELAY } = this.options;
@@ -31,6 +54,11 @@ export class SpraxiumShardManager {
     const readyPromises: Array<Promise<void>> = [];
 
     manager.on('shardCreate', (shard: Shard) => {
+      if (shard.env && typeof shard.env === 'object') {
+        const primary = Array.isArray(manager.shardList) ? Math.min(...manager.shardList) : 0;
+        Object.assign(shard.env, { SPRAXIUM_COMMAND_PUBLISHER_SHARD: String(primary) });
+      }
+
       statuses.set(shard.id, { ready: false });
 
       readyPromises.push(
@@ -66,10 +94,14 @@ export class SpraxiumShardManager {
     }
 
     await Promise.all(readyPromises);
+
     try {
+      await this.startPluginHooks(manager);
       await ParentHookRegistry.run(manager);
     } catch (error) {
+      await this.shutdownPlugins();
       await ParentHookRegistry.shutdown();
+
       for (const shard of manager.shards.values()) shard.kill();
       throw error;
     }
@@ -193,7 +225,9 @@ export class SpraxiumShardManager {
       if (shuttingDown) return;
       shuttingDown = true;
       logger.info(`Received ${signal} , killing all shards`);
+      await this.shutdownPlugins();
       await ParentHookRegistry.shutdown();
+
       if (this.manager) {
         for (const [, shard] of this.manager.shards) {
           shard.kill();

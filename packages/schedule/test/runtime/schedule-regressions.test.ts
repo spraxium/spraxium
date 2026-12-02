@@ -1,21 +1,19 @@
 import 'reflect-metadata';
-import { ConfigStore, ModuleLoader } from '@spraxium/core';
+import { ModuleLoader } from '@spraxium/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SCHEDULE_METADATA_KEYS } from '../../src/constants/metadata-keys.constant';
 import { AfterOnline } from '../../src/decorators/after-online.decorator';
 import { Interval } from '../../src/decorators/interval.decorator';
 import { RunOnce } from '../../src/decorators/run-once.decorator';
 import { Timeout } from '../../src/decorators/timeout.decorator';
+import type { ScheduleConfig } from '../../src/interfaces/schedule-config.interface';
 import type { ScheduleDriver } from '../../src/interfaces/schedule-driver.interface';
 import { ScheduleRegistry } from '../../src/runtime/schedule.registry';
 
-vi.mock('@spraxium/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spraxium/core')>()),
-  ConfigStore: { getPluginConfig: vi.fn() },
-}));
-
 describe('Schedule lifecycle regressions', () => {
   let registry: ScheduleRegistry;
+  let options: ScheduleConfig;
 
   function register(key: string, metadata: object, fn = vi.fn(), scope?: ModuleLoader) {
     const prototype = { task: fn };
@@ -28,9 +26,9 @@ describe('Schedule lifecycle regressions', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue(undefined);
+    options = {};
     ModuleLoader.instanceScanners.clear();
-    registry = new ScheduleRegistry();
+    registry = new ScheduleRegistry(options);
   });
 
   afterEach(async () => {
@@ -55,7 +53,7 @@ describe('Schedule lifecycle regressions', () => {
   });
 
   it('applies disableAll to ready and manual execution too', async () => {
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue({ disableAll: true });
+    Object.assign(options, { disableAll: true });
     const fn = register(SCHEDULE_METADATA_KEYS.AFTER_ONLINE, { ms: 0, name: 'online' });
     await registry.boot();
     await registry.ready();
@@ -218,7 +216,7 @@ describe('Schedule lifecycle regressions', () => {
   });
 
   it('uses global timezone and lets per-job timezone override it', async () => {
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue({ timezone: 'America/Sao_Paulo' });
+    Object.assign(options, { timezone: 'America/Sao_Paulo' });
     register(SCHEDULE_METADATA_KEYS.CRON, { expression: '0 0 * * *', name: 'global' });
     register(SCHEDULE_METADATA_KEYS.CRON, { expression: '0 0 * * *', name: 'utc', timezone: 'UTC' });
     await registry.boot();
@@ -295,7 +293,7 @@ describe('Schedule lifecycle regressions', () => {
         events.push('destroyed');
       },
     });
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue({ defaultLockTtlMs: 900 });
+    Object.assign(options, { defaultLockTtlMs: 900 });
     register(
       SCHEDULE_METADATA_KEYS.INTERVAL,
       { ms: 10, name: 'drain' },
@@ -322,7 +320,7 @@ describe('Schedule lifecycle regressions', () => {
       releaseLock: async () => {},
       renewLock,
     });
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue({ defaultLockTtlMs: 90 });
+    Object.assign(options, { defaultLockTtlMs: 90 });
     register(
       SCHEDULE_METADATA_KEYS.TIMEOUT,
       { ms: 0, name: 'lease' },
@@ -346,7 +344,7 @@ describe('Schedule lifecycle regressions', () => {
       releaseLock,
       renewLock,
     });
-    vi.mocked(ConfigStore.getPluginConfig).mockReturnValue({ defaultLockTtlMs: 30 });
+    Object.assign(options, { defaultLockTtlMs: 30 });
     const fn = register(
       SCHEDULE_METADATA_KEYS.INTERVAL,
       { ms: 100, name: 'errors' },

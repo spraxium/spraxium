@@ -153,8 +153,11 @@ jobs:
               --arg version "$PREVIEW_VERSION" --argjson group "$group" '
                 .name as $name |
                 .version == $version and ($group | index($name)) != null and
-                all(((.dependencies // {}) + (.peerDependencies // {}) + (.optionalDependencies // {})) | to_entries[];
-                  .key as $dependency | ($group | index($dependency)) == null or .value == $version)
+                all(((.dependencies // {}) + (.optionalDependencies // {})) | to_entries[];
+                  .key as $dependency | ($group | index($dependency)) == null or .value == $version) and
+                all((.peerDependencies // {}) | to_entries[];
+                  .key as $peer | ($group | index($peer)) == null or
+                    .value == $version or .value == ("^" + $version))
               ' >/dev/null
           done
 

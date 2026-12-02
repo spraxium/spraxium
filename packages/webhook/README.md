@@ -1,6 +1,6 @@
 # @spraxium/webhook
 
-`@spraxium/webhook` provides a decorator-based Discord webhook management layer for Spraxium bots. You register named webhook URLs once in `spraxium.config.ts` via `defineWebhook`, import `WebhookModule` in your app module, and inject `WebhookService` anywhere in your application. The service resolves named webhooks at runtime so your business logic never holds a raw URL or manages `WebhookClient` instances directly.
+`@spraxium/webhook` provides a decorator-based Discord webhook management layer for Spraxium bots. Register named webhook URLs under `plugins["@spraxium/webhook"]` in `spraxium.config.ts`. Then inject `WebhookService` in your application. The service resolves named webhooks at runtime so your business logic never holds a raw URL or manages `WebhookClient` instances directly.
 
 The package also provides `@WebhookSender()` and `@Send(name)` decorators for a declarative approach. Decorate a class with `@WebhookSender()` and any of its methods with `@Send('webhookName')`, and the framework automatically forwards the method's return value to the named webhook every time the method is called. String returns become content, `EmbedBuilder` returns become embeds, and any `MessageCreateOptions` object is forwarded as-is.
 
@@ -15,19 +15,19 @@ npm install @spraxium/webhook
 ```typescript
 // spraxium.config.ts
 import { defineConfig } from '@spraxium/core';
-import { defineWebhook } from '@spraxium/webhook';
 
 export default defineConfig({
-  plugins: [
-    defineWebhook({
+  plugins: {
+    '@spraxium/webhook': {
+      allowedMentions: { parse: [] },
       webhooks: {
         alerts: process.env.WEBHOOK_ALERTS ?? '',
         logs: process.env.WEBHOOK_LOGS ?? '',
         reports: process.env.WEBHOOK_REPORTS ?? '',
       },
       globalUsername: 'MyBot',
-    }),
-  ],
+    },
+  },
 });
 ```
 

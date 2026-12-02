@@ -1,32 +1,34 @@
 import type { PrefixConfig } from '@spraxium/common';
 import type { SpraxiumLoggerConfig } from '@spraxium/logger';
+
 import type { ExceptionOptions } from '../../exceptions/interfaces/exception-layout.interface';
-
-export interface SpraxiumPlugin<N extends string = string, C = unknown> {
-  readonly namespace: N;
-  readonly config: C;
-}
-
-export type PluginFactory<N extends string, C> = ((config: C) => SpraxiumPlugin<N, C>) & {
-  readonly namespace: N;
-};
+import type { SlashPublishingConfig } from '../../slash/interfaces/slash-publishing-config.interface';
+import type { PluginConfigMap } from '../types/plugin-config-map.type';
 
 export interface SpraxiumDevConfig {
   /** Main entry file relative to project root. @default 'src/main.ts' */
   entrypoint?: string;
+
   /** Additional directories or files to watch for hot reload. */
   include?: Array<string>;
+
   /** Relative path patterns to skip when watching src/ (matched via String.includes). */
   exclude?: Array<string>;
+
   /** Milliseconds to wait before restarting after a detected change. @default 300 */
   debounce?: number;
 }
 
 export interface SpraxiumCoreConfig {
   debug?: boolean;
-  plugins?: Array<SpraxiumPlugin>;
+
+  plugins?: PluginConfigMap;
+
+  slash?: SlashPublishingConfig;
+
   dev?: SpraxiumDevConfig;
   logger?: SpraxiumLoggerConfig;
+
   /**
    * Exception handler configuration , layout mapping and logging behavior.
    *
@@ -45,7 +47,7 @@ export interface SpraxiumCoreConfig {
    * @example
    * prefix: {
    *   prefix: '!',
-   *   guildPrefix: async (guildId) => db.getPrefix(guildId),
+   *   guildPrefixProvider: async () => db.listGuildPrefixes(),
    *   caseSensitive: false,
    *   mentionPrefix: true,
    *   defaultCooldown: 3,
@@ -56,6 +58,7 @@ export interface SpraxiumCoreConfig {
 
 export interface ConfigEnv {
   mode: 'development' | 'neutral' | 'production';
+
   isDev: boolean;
   isNeutral: boolean;
   isProd: boolean;

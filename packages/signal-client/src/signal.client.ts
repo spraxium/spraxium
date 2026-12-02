@@ -2,7 +2,7 @@ import { AllWebhooksRateLimitedError } from './errors/all-webhooks-rate-limited.
 import { SignalClientError } from './errors/signal-client.error';
 import { SignalPayloadTooLargeError } from './errors/signal-payload-too-large.error';
 import { FallbackWorker } from './fallback/fallback.worker';
-import type { FallbackConfig, FallbackStore } from './fallback/interfaces';
+import type { FallbackStore } from './fallback/interfaces';
 import type { SendOptions } from './interfaces/send-options.interface';
 import type { SignalClientConfig } from './interfaces/signal-client-config.interface';
 import type { SignalEnvelope } from './interfaces/signal-envelope.interface';
@@ -46,12 +46,19 @@ export class SignalClient {
   private readonly builder: SignalEnvelopeBuilder;
   private readonly _pool: WebhookPool;
   private readonly strategy: RateLimitStrategy;
+  private readonly requestTimeoutMs?: number;
   private readonly _fallback: FallbackWorker | undefined;
 
   constructor(config: SignalClientConfig, fallbackStore?: FallbackStore) {
     this.builder = new SignalEnvelopeBuilder(config.hmacSecret);
     this._pool = new WebhookPool(config.webhookUrls);
     this.strategy = config.rateLimitStrategy ?? 'skip';
+    const timeout = config.requestTimeoutMs;
+    if (timeout !== undefined && (!Number.isInteger(timeout) || timeout < 1 || timeout > 2_147_483_647)) {
+      throw new RangeError('requestTimeoutMs must be an integer from 1 to 2147483647.');
+    }
+
+    this.requestTimeoutMs = timeout;
 
     if (config.fallback?.enabled) {
       this._fallback = new FallbackWorker(this, config.fallback, fallbackStore);
@@ -137,6 +144,7 @@ export class SignalClient {
     }
 
     const response = await fetch(url, {
+      signal: this.requestTimeoutMs === undefined ? undefined : AbortSignal.timeout(this.requestTimeoutMs),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: serialized }),

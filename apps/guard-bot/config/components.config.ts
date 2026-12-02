@@ -1,5 +1,5 @@
-import { defineComponents } from '@spraxium/components';
+import type { ComponentsConfig } from '@spraxium/components';
 
-export const componentsConfig = defineComponents({
+export const componentsConfig = {
   button: { ephemeralErrors: true },
-});
+} satisfies ComponentsConfig;

@@ -1,7 +1,7 @@
 export const SIGNAL_MESSAGES = {
   NO_CONFIG:
     'SignalModule imported but no signal plugin config found. ' +
-    'Add defineSignal({ channelId, allowedWebhookIds, hmacSecret }) to plugins in spraxium.config.ts.',
+    'Add "@spraxium/signal" with channelId, allowedWebhookIds and hmacSecret to plugins in spraxium.config.ts.',
   LISTENING: (channels: string) => `Listening for signals on channel(s): ${channels}`,
   HANDLER_REGISTERED: (event: string) => `Registered signal handler: "${event}"`,
 

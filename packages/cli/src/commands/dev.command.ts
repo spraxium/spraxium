@@ -2,10 +2,12 @@ import path from 'node:path';
 import { ANSI, nativeLog } from '@spraxium/logger';
 import type { Command } from 'commander';
 import { type ResultPromise, execa } from 'execa';
+
 import { DevConstant, MessageConstant, UnicodeConstant } from '../constants';
 import { BaseCommand } from '../core/base.command';
 import type { ConfigReader } from '../service/config-reader.service';
 import { DevWatcher } from '../service/dev-watcher.service';
+import type { PluginTypesService } from '../service/plugin-types.service';
 import type { ProjectDetector } from '../service/project-detector.service';
 import type { CliLogger } from '../ui/cli.logger';
 
@@ -16,6 +18,7 @@ export class DevCommand extends BaseCommand {
     logger: CliLogger,
     private readonly detector: ProjectDetector,
     private readonly configReader: ConfigReader,
+    private readonly pluginTypes: PluginTypesService,
   ) {
     super(logger);
   }
@@ -37,6 +40,7 @@ export class DevCommand extends BaseCommand {
       throw new Error(MessageConstant.DEV_NO_MAIN);
     }
 
+    await this.pluginTypes.sync(cwd);
     const config = await this.configReader.readDevConfig(cwd);
     const entrypoint = config.entrypoint ? path.resolve(cwd, config.entrypoint) : main;
 
@@ -71,7 +75,7 @@ export class DevCommand extends BaseCommand {
 
       lastSpawnTime = Date.now();
 
-      child = execa(process.execPath, ['--import', swcLoaderHref, entrypoint], {
+      child = execa(process.execPath, ['--enable-source-maps', '--import', swcLoaderHref, entrypoint], {
         stdio: 'inherit',
         env: childEnv,
         reject: false,

@@ -5,7 +5,8 @@ import { ModuleLoader } from '../bootstrap';
 import { ClientFactory, PresenceManager, SpraxiumShardManager, isShardChild } from '../client';
 import type { PresenceOptions, ShardOptions } from '../client/interfaces';
 import { IntentPreset, resolveIntents } from '../client/types';
-import { ConfigLoader, ConfigStore } from '../config';
+import { ConfigLoader, ConfigStore, PluginResolver } from '../config';
+import type { ResolvedPlugin } from '../config/interfaces/resolved-plugin.interface';
 import { GuardRegistry } from '../guards';
 import { spraxiumFatal } from '../utils';
 import type { ApplicationState, SpraxiumOptions } from './interfaces';
@@ -98,14 +99,13 @@ export class SpraxiumApplication {
    * dev-mode hash cache. Useful after modifying commands at runtime without
    * restarting the application.
    *
-   * No-op if the application has not yet booted or has no slash commands.
+   * No-op until the client is ready or when there are no command publication targets.
    */
   public async forceRegisterSlashCommands(): Promise<void> {
     const dispatcher = this.state.moduleLoader?.getSlashDispatcher();
     const contextMenuDispatcher = this.state.moduleLoader?.getContextMenuDispatcher();
-    const slashCount = dispatcher?.commandCount ?? 0;
     const contextMenuCount = contextMenuDispatcher?.commandCount ?? 0;
-    if (!dispatcher || slashCount + contextMenuCount === 0) return;
+    if (!dispatcher || (!dispatcher.hasPublicationTargets && contextMenuCount === 0)) return;
 
     const token = this.state.token ?? process.env.DISCORD_TOKEN;
     const clientId = this.state.client?.user?.id;
@@ -113,7 +113,7 @@ export class SpraxiumApplication {
 
     const extraPayloads = contextMenuDispatcher?.buildPayloads() ?? [];
     const extraGuildPayloads = contextMenuDispatcher?.buildGuildGroupedPayloads() ?? new Map();
-    await dispatcher.register(token, clientId, undefined, true, extraPayloads, extraGuildPayloads);
+    await dispatcher.register(token, clientId, true, extraPayloads, extraGuildPayloads);
   }
 
   public async listen(): Promise<void> {
@@ -130,29 +130,37 @@ export class SpraxiumApplication {
     }
     this.booted = true;
 
+    const plugins = await this.loadConfig();
     await ProcessLock.acquire();
     UpgradeChecker.check();
-
-    await this.loadConfig();
     const token = this.resolveToken();
 
-    if (await this.trySpawnShards(token)) return;
+    if (await this.trySpawnShards(token, plugins)) return;
 
     const client = this.buildClient();
-    this.loadModules(client);
-    await this.runBootHooks();
-    await this.wireClient(client);
+
+    try {
+      this.loadModules(client, plugins);
+      await this.runBootHooks();
+      await this.wireClient(client);
+    } catch (error) {
+      await this.state.moduleLoader?.runShutdownHooks();
+      await client.destroy();
+      ProcessLock.release();
+      throw error;
+    }
 
     ShutdownHandler.register(client, this.state.moduleLoader);
 
     await this.loginAndAwaitReady(client, token);
   }
 
-  private async loadConfig(): Promise<void> {
-    await ConfigLoader.load();
-    const raw = ConfigStore.getRaw();
+  private async loadConfig(): Promise<ReadonlyArray<ResolvedPlugin>> {
+    const raw = await ConfigLoader.load();
     if (raw.debug) Logger.setDebug(true);
     if (raw.logger) Logger.configure(raw.logger);
+
+    return new PluginResolver().resolve(raw.plugins);
   }
 
   private resolveToken(): string {
@@ -177,7 +185,7 @@ export class SpraxiumApplication {
     return token;
   }
 
-  private async trySpawnShards(token: string): Promise<boolean> {
+  private async trySpawnShards(token: string, plugins: ReadonlyArray<ResolvedPlugin>): Promise<boolean> {
     if (!this.state.sharding || isShardChild()) return false;
 
     if (process.env.NODE_ENV === 'development') {
@@ -187,17 +195,26 @@ export class SpraxiumApplication {
       );
     }
 
-    const sm = new SpraxiumShardManager(this.state.sharding, token);
+    const sm = new SpraxiumShardManager(this.state.sharding, token, plugins);
     await sm.spawn(this.startedAt);
     return true;
   }
 
-  private loadModules(client: Client): void {
-    if (!this.state.rootModule) return;
+  private loadModules(client: Client, plugins: ReadonlyArray<ResolvedPlugin>): void {
+    if (!this.state.rootModule && plugins.length === 0) return;
+
+    const providers = new Map(this.state.globalProviders);
+    const modules: Array<Constructor> = [];
+
+    for (const { definition, options } of plugins) {
+      providers.set(definition.configToken, options);
+      modules.push(definition.module);
+    }
 
     this.state.client = client;
     this.state.moduleLoader = new ModuleLoader();
-    this.state.moduleLoader.load(this.state.rootModule, client, this.state.globalProviders);
+    this.state.moduleLoader.load(this.state.rootModule, client, providers, modules);
+    this.state.moduleLoader.getSlashDispatcher().configurePublishing(ConfigStore.getRaw().slash);
     this.state.moduleLoader.printBootTables();
   }
 
@@ -271,6 +288,13 @@ export class SpraxiumApplication {
     }
   }
 
+  private publishesCommands(client: Client): boolean {
+    const publisher = process.env.SPRAXIUM_COMMAND_PUBLISHER_SHARD;
+    return (
+      !isShardChild() || publisher === undefined || client.shard?.ids.includes(Number(publisher)) === true
+    );
+  }
+
   private static readonly READY_TIMEOUT_MS = 30_000;
 
   private waitForReady(client: Client): Promise<void> {
@@ -286,16 +310,20 @@ export class SpraxiumApplication {
 
       client.once('clientReady', async (readyClient) => {
         clearTimeout(timeout);
+
         try {
           PresenceManager.initialize(readyClient, this.state.presence);
           await this.state.moduleLoader?.runReadyHooks(readyClient);
 
           const slashDispatcher = this.state.moduleLoader?.getSlashDispatcher();
           const contextMenuDispatcher = this.state.moduleLoader?.getContextMenuDispatcher();
-          const slashCount = slashDispatcher?.commandCount ?? 0;
           const contextMenuCount = contextMenuDispatcher?.commandCount ?? 0;
 
-          if (slashDispatcher && slashCount + contextMenuCount > 0) {
+          if (
+            this.publishesCommands(readyClient) &&
+            slashDispatcher &&
+            (slashDispatcher.hasPublicationTargets || contextMenuCount > 0)
+          ) {
             const token = this.state.token ?? process.env.DISCORD_TOKEN;
             if (token) {
               const extraPayloads = contextMenuDispatcher?.buildPayloads() ?? [];
@@ -303,7 +331,6 @@ export class SpraxiumApplication {
               await slashDispatcher.register(
                 token,
                 readyClient.user.id,
-                undefined,
                 false,
                 extraPayloads,
                 extraGuildPayloads,

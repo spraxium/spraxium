@@ -6,13 +6,10 @@ import type { ConfigEnv, SpraxiumConfigExport, SpraxiumConfigInput } from './int
  * @example
  * ```ts
  * import { defineConfig } from '@spraxium/core';
- * import { analytics } from '@spraxium/analytics';
  *
  * export default defineConfig({
  *   debug: true,
- *   plugins: [
- *     analytics({ enabled: true, trackingId: 'GA-123' }),
- *   ],
+ *   plugins: { '@acme/analytics': { enabled: true } },
  * });
  * ```
  */

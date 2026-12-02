@@ -28,6 +28,9 @@ export interface SignalClientConfig {
    */
   rateLimitStrategy?: RateLimitStrategy;
 
+  /** Maximum time in milliseconds for each HTTP request. */
+  requestTimeoutMs?: number;
+
   /**
    * Enables the fallback system for reliable signal delivery.
    * Failed signals are persisted and retried with exponential backoff.

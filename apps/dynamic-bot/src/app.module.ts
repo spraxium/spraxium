@@ -1,5 +1,5 @@
 import { Module } from '@spraxium/common';
-import { ComponentsModule } from '@spraxium/components';
+
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { ClaimModule } from './modules/claim/claim.module';
 import { ErrorsModule } from './modules/errors/errors.module';
@@ -14,7 +14,6 @@ import { WizardModule } from './modules/wizard/wizard.module';
 
 @Module({
   imports: [
-    ComponentsModule,
     CatalogModule,
     ClaimModule,
     PanelModule,

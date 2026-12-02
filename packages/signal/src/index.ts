@@ -1,5 +1,4 @@
 export { SignalModule } from './signal.module';
-export { defineSignal } from './signal.config';
 export { OnSignal, SignalListener } from './decorators';
 export { createSignalPayload } from './helpers';
 export { FileNonceStore, MemoryNonceStore } from './security';

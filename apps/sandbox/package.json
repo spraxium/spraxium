@@ -16,7 +16,6 @@
     "@spraxium/components": "workspace:*",
     "@spraxium/core": "workspace:*",
     "@spraxium/env": "workspace:*",
-    "@spraxium/http": "workspace:*",
     "@spraxium/i18n": "workspace:*",
     "@spraxium/logger": "workspace:*",
     "@spraxium/schedule": "workspace:*",

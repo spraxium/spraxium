@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { ConfigStore } from '@spraxium/core';
 import { Client } from 'discord.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RedisNonceStoreOptions } from '../src/interfaces/redis-nonce-store-options.interface';
@@ -11,7 +10,6 @@ import { SignalProcessor } from '../src/service/signal-processor.service';
 import { SignalRegistry } from '../src/service/signal-registry.service';
 import { SignalRouter } from '../src/service/signal-router.service';
 import { SignalValidator } from '../src/service/signal-validator.service';
-import { defineSignal } from '../src/signal.config';
 
 describe('Signal Redis lifecycle', () => {
   const factory = new RedisNonceStoreFactory();
@@ -36,23 +34,17 @@ describe('Signal Redis lifecycle', () => {
     const router = new SignalRouter();
     const cache = new NonceCache(factory);
     const processor = new SignalProcessor(new SignalValidator(), router, cache);
-    registry = new SignalRegistry(discord, processor, router, cache);
-    ConfigStore.load({
-      plugins: [
-        defineSignal({
-          channelId: 'test-channel',
-          allowedWebhookIds: ['test-webhook'],
-          hmacSecret: 'test-config',
-          persistNonces: redisOptions,
-        }),
-      ],
+    registry = new SignalRegistry(discord, processor, router, cache, {
+      channelId: 'test-channel',
+      allowedWebhookIds: ['test-webhook'],
+      hmacSecret: 'test-config',
+      persistNonces: redisOptions,
     });
   });
 
   afterEach(async () => {
     await registry.onShutdown();
     await discord.destroy();
-    ConfigStore.reset();
     vi.restoreAllMocks();
   });
 

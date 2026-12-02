@@ -53,7 +53,11 @@ export class NewCommand extends BaseCommand {
 
     const template = await select<string>({
       message: MessageConstant.NEW_TEMPLATE_PROMPT,
-      choices: NewCommandConstant.TEMPLATES.map((t) => ({ value: t.id, name: t.label })),
+      choices: NewCommandConstant.TEMPLATES.map(({ id, label, description }) => ({
+        value: id,
+        name: label,
+        description,
+      })),
     });
 
     const templateDef =

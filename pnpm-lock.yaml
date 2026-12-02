@@ -382,64 +382,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  apps/http-bot:
-    dependencies:
-      '@spraxium/common':
-        specifier: workspace:*
-        version: link:../../packages/common
-      '@spraxium/components':
-        specifier: workspace:*
-        version: link:../../packages/components
-      '@spraxium/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@spraxium/env':
-        specifier: workspace:*
-        version: link:../../packages/env
-      '@spraxium/http':
-        specifier: workspace:*
-        version: link:../../packages/http
-      '@spraxium/i18n':
-        specifier: workspace:*
-        version: link:../../packages/i18n
-      '@spraxium/logger':
-        specifier: workspace:*
-        version: link:../../packages/logger
-      '@spraxium/schedule':
-        specifier: workspace:*
-        version: link:../../packages/schedule
-      discord.js:
-        specifier: ^14.28.1
-        version: 14.28.1
-      hono:
-        specifier: ^4.13.22
-        version: 4.13.22
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-    devDependencies:
-      '@spraxium/cli':
-        specifier: workspace:*
-        version: link:../../packages/cli
-      '@types/better-sqlite3':
-        specifier: ^9.6.0
-        version: 9.6.0
-      '@types/node':
-        specifier: 22.20.5
-        version: 22.20.5
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.1
-        version: 5.1.1(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
   apps/i18n-bot:
     dependencies:
       '@spraxium/common':
@@ -605,9 +547,6 @@ importers:
       '@spraxium/env':
         specifier: workspace:*
         version: link:../../packages/env
-      '@spraxium/http':
-        specifier: workspace:*
-        version: link:../../packages/http
       '@spraxium/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -826,6 +765,9 @@ importers:
       giget:
         specifier: ^3.3.1
         version: 3.3.1
+      import-meta-resolve:
+        specifier: ^4.2.0
+        version: 4.2.0
       minimatch:
         specifier: ^11.0.9
         version: 11.0.9
@@ -925,9 +867,15 @@ importers:
       '@spraxium/logger':
         specifier: workspace:*
         version: link:../logger
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       cli-table3:
         specifier: ^0.6.5
         version: 0.6.5
+      import-meta-resolve:
+        specifier: ^4.2.0
+        version: 4.2.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -975,49 +923,6 @@ importers:
       vitest:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/http:
-    dependencies:
-      '@hono/node-server':
-        specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.22)
-      class-transformer:
-        specifier: ^0.5.1
-        version: 0.5.1
-      class-validator:
-        specifier: ^0.15.1
-        version: 0.15.1
-      discord.js:
-        specifier: ^14.28.1
-        version: 14.28.1
-      hono:
-        specifier: ^4.13.22
-        version: 4.13.22
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      zod:
-        specifier: ^4.6.6
-        version: 4.6.7
-    devDependencies:
-      '@spraxium/common':
-        specifier: workspace:*
-        version: link:../common
-      '@spraxium/core':
-        specifier: workspace:*
-        version: link:../core
-      '@spraxium/logger':
-        specifier: workspace:*
-        version: link:../logger
-      '@types/node':
-        specifier: 22.20.5
-        version: 22.20.5
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(tsx@4.23.15)(typescript@7.0.2)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
 
   packages/i18n:
     dependencies:

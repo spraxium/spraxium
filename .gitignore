@@ -6,3 +6,4 @@ dist/
 !.env.example
 .spraxium
 local/
+apps/*/src/spraxium-plugins.generated.d.ts

@@ -13,7 +13,7 @@ import type { SendMethodMetadata } from '../interfaces/send-method-metadata.inte
  *
  * The original return value is preserved and returned to the caller.
  *
- * @param webhookName - The alias defined in `defineWebhook({ webhooks: { ... } })`.
+ * @param webhookName - The alias defined in the `@spraxium/webhook` plugin options.
  *
  * @example
  * @Send('alerts')

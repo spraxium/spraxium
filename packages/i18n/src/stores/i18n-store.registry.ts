@@ -5,7 +5,7 @@ import { MemoryStore } from './memory.store';
  * Global registry for the i18n locale-preference store.
  *
  * Decouples store registration from the plugin config object so that
- * the store can be set in any bootstrap order — before or after `defineI18n`
+ * the store can be set in any bootstrap order — during application bootstrap
  * — without modifying the framework config shape.
  *
  * ## Basic usage
