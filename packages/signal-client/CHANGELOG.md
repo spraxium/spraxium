@@ -1,5 +1,11 @@
 # @spraxium/signal-client
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: Set a timeout per webhook request with `requestTimeoutMs`. Timed-out requests follow the configured fallback policy.
+
 ## 0.10.1
 
 No changes in this release.

@@ -1,5 +1,23 @@
 # @spraxium/cli
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: `spraxium dev` and `spraxium build` now make the option types of installed plugins available to the bot. To refresh your editor after changing packages, run the sync command.
+  
+  ~~~sh
+  spraxium plugin sync
+  ~~~
+  
+  New bot configs use package keys under `plugins`. Source maps stay available in development and production so slash command folder selectors can match the original files.
+- 59e4624: Add the `moderation-bot` and `welcome-bot` project templates and remove the deprecated HTTP bot template.
+
+### Patch Changes
+
+- Updated dependencies [59e4624]
+  - @spraxium/logger@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

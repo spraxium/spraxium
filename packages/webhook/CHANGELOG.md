@@ -1,5 +1,20 @@
 # @spraxium/webhook
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: Activate webhooks by package name and set allowed mentions for the plugin, an alias, or one send.
+
+### Patch Changes
+
+- Updated dependencies [59e4624]
+- Updated dependencies [59e4624]
+- Updated dependencies [59e4624]
+  - @spraxium/common@0.11.0
+  - @spraxium/core@0.11.0
+  - @spraxium/logger@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @spraxium/logger
 
+## 0.11.0
+
+### Minor Changes
+
+- 59e4624: Release alongside the framework 0.11.0 packages.
+
 ## 0.10.1
 
 No changes in this release.
