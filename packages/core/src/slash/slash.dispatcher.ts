@@ -1,5 +1,7 @@
 import type { Constructor } from '@spraxium/common';
 import type { Client, RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
+
+import type { SlashPublishingConfig } from './interfaces/slash-publishing-config.interface';
 import type { ResolvedSlashEntry } from './interfaces';
 import { SlashBinder } from './slash.binder';
 import { SlashRegistrar } from './slash.registrar';
@@ -23,6 +25,10 @@ export class SlashDispatcher {
     this.registry.registerAutocompleteHandler(ctor, instance);
   }
 
+  public configurePublishing(config?: SlashPublishingConfig): void {
+    this.registry.configurePublishing(config);
+  }
+
   public bind(client: Client): void {
     this.binder.bind(client);
   }
@@ -30,12 +36,11 @@ export class SlashDispatcher {
   public async register(
     token: string,
     clientId: string,
-    guildId?: string,
     force = false,
     extraPayloads: Array<RESTPostAPIApplicationCommandsJSONBody> = [],
     extraGuildPayloads: Map<string, Array<RESTPostAPIApplicationCommandsJSONBody>> = new Map(),
   ): Promise<void> {
-    await this.registrar.register(token, clientId, guildId, force, extraPayloads, extraGuildPayloads);
+    await this.registrar.register(token, clientId, force, extraPayloads, extraGuildPayloads);
   }
 
   public buildPayloads(): ReturnType<SlashRegistrar['buildPayloads']> {
@@ -48,6 +53,10 @@ export class SlashDispatcher {
 
   public get size(): number {
     return this.registry.size;
+  }
+
+  public get hasPublicationTargets(): boolean {
+    return this.registry.publicationPlan().size > 0;
   }
 
   public get commandCount(): number {

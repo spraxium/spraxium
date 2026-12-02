@@ -15,7 +15,7 @@ export class WebhookService {
   /**
    * Sends a plain text message to a named webhook.
    *
-   * @param name - Webhook alias defined in `defineWebhook`.
+   * @param name - Webhook alias defined under `@spraxium/webhook` plugin options.
    * @param content - Text content of the message.
    * @param options - Optional per-send overrides (username, avatarURL, threadId).
    */
@@ -27,7 +27,7 @@ export class WebhookService {
   /**
    * Sends an embed to a named webhook.
    *
-   * @param name - Webhook alias defined in `defineWebhook`.
+   * @param name - Webhook alias defined under `@spraxium/webhook` plugin options.
    * @param embed - A Discord.js `EmbedBuilder` instance.
    * @param options - Optional per-send overrides.
    */
@@ -39,7 +39,7 @@ export class WebhookService {
   /**
    * Sends multiple embeds in a single message to a named webhook.
    *
-   * @param name - Webhook alias defined in `defineWebhook`.
+   * @param name - Webhook alias defined under `@spraxium/webhook` plugin options.
    * @param embeds - Array of `EmbedBuilder` instances (max 10 per Discord limits).
    * @param options - Optional per-send overrides.
    */
@@ -52,7 +52,7 @@ export class WebhookService {
    * Sends a fully constructed `MessageCreateOptions` payload to a named webhook.
    * Use this for advanced messages with files, components, or allowed mentions.
    *
-   * @param name - Webhook alias defined in `defineWebhook`.
+   * @param name - Webhook alias defined under `@spraxium/webhook` plugin options.
    * @param message - Raw Discord.js message options.
    * @param options - Optional per-send overrides.
    */
@@ -101,7 +101,7 @@ export class WebhookService {
    *
    * Template syntax uses `{{variableName}}` placeholders.
    *
-   * @param name - Webhook alias defined in `defineWebhook`.
+   * @param name - Webhook alias defined under `@spraxium/webhook` plugin options.
    * @param template - Template string with `{{key}}` placeholders.
    * @param vars - Map of variable names to their string values.
    * @param options - Optional per-send overrides.
@@ -168,19 +168,19 @@ export class WebhookService {
     return entry;
   }
 
-  private buildOptions(options?: SendOptions): Record<string, string | undefined> {
-    // Merge per-call options over globals registered on the WebhookRegistry.
-    // Per-call values always win; globals fill in whatever is missing so the
-    // `globalUsername` / `globalAvatarUrl` fields on `defineWebhook` actually
-    // flow through to the wire.
+  private buildOptions(
+    options?: SendOptions,
+  ): Pick<SendOptions, 'username' | 'threadId' | 'allowedMentions'> & { avatarURL?: string } {
     const username = options?.username ?? this.registry.globalUsername;
     const avatarURL = options?.avatarURL ?? this.registry.globalAvatarUrl;
     const threadId = options?.threadId;
 
-    const out: Record<string, string | undefined> = {};
+    const out: Pick<SendOptions, 'username' | 'threadId' | 'allowedMentions'> & { avatarURL?: string } = {};
     if (username) out.username = username;
     if (avatarURL) out.avatarURL = avatarURL;
     if (threadId) out.threadId = threadId;
+    if (options?.allowedMentions) out.allowedMentions = options.allowedMentions;
+
     return out;
   }
 
@@ -190,7 +190,7 @@ export class WebhookService {
     payload: MessageCreateOptions & Record<string, unknown>,
   ): Promise<void> {
     try {
-      await entry.client.send(payload);
+      await entry.client.send({ ...this.registry.buildDefaultOptions(entry), ...payload });
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       this.log.error(MESSAGES.WEBHOOK_SEND_ERROR(name));

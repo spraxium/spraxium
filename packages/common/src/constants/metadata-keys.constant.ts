@@ -21,6 +21,7 @@ export const METADATA_KEYS = {
   PREFIX_SUBCOMMAND: 'spraxium:prefix_subcommand',
 
   SLASH_COMMAND: 'spraxium:slash_command',
+  SLASH_COMMAND_SOURCE: 'spraxium:slash_command_source',
   SLASH_COMMAND_HANDLER: 'spraxium:slash_command_handler',
   SLASH_OPTION: 'spraxium:slash_option',
   SLASH_OPT_PARAM: 'spraxium:slash_opt_param',

@@ -25,4 +25,6 @@ export interface I18nConfig {
   references: Array<I18nReference>;
   /** Custom plural rules keyed by locale. Falls back to `Intl.PluralRules`. */
   pluralRules?: Record<string, PluralRule>;
+  /** Ordered alternatives tried for a missing translation before defaultLocale. */
+  fallbackLocales?: Readonly<Record<string, ReadonlyArray<string>>>;
 }

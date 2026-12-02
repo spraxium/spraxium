@@ -1,6 +1,6 @@
 # @spraxium/schedule
 
-`@spraxium/schedule` schedules methods on providers, handlers and listeners instantiated by Spraxium. Import `ScheduleModule` and decorate instance methods with `@Cron`, `@Interval`, `@Timeout`, `@AfterOnline` or `@RunOnce`. Inherited methods and symbol methods are supported. An undecorated override removes the inherited schedule. Each method accepts one schedule decorator.
+Add `"@spraxium/schedule": {}` to `plugins` in `spraxium.config.ts` to use the default memory driver. Register your task service as a provider.
 
 The default `MemoryDriver` prevents overlapping executions within one process. For multiple processes or shards, `RedisScheduleDriver` adds a renewable distributed lease. Handlers should be idempotent: distributed leases coordinate concurrent owners and do not provide exactly-once delivery or deduplicate every occurrence across processes.
 
@@ -42,11 +42,10 @@ export class TaskService {
 
 ```typescript
 import { Module } from '@spraxium/common';
-import { ScheduleModule } from '@spraxium/schedule';
+
 import { TaskService } from './task.service';
 
 @Module({
-  imports: [ScheduleModule],
   providers: [TaskService],
 })
 export class AppModule {}
@@ -91,16 +90,21 @@ pnpm add ioredis
 Add schedule settings to the application's existing plugin configuration:
 
 ```typescript
-import { defineSchedule, RedisScheduleDriver } from '@spraxium/schedule';
+import { defineConfig } from '@spraxium/core';
+import { RedisScheduleDriver } from '@spraxium/schedule';
 
-const schedule = defineSchedule({
-  timezone: 'America/Sao_Paulo',
-  defaultLockTtlMs: 60_000,
-  driver: new RedisScheduleDriver({
-    host: '127.0.0.1',
-    port: 6379,
-    keyPrefix: 'my-bot:schedule:',
-  }),
+export default defineConfig({
+  plugins: {
+    '@spraxium/schedule': {
+      timezone: 'America/Sao_Paulo',
+      defaultLockTtlMs: 60_000,
+      driver: new RedisScheduleDriver({
+        host: '127.0.0.1',
+        port: 6379,
+        keyPrefix: 'my-bot:schedule:',
+      }),
+    },
+  },
 });
 ```
 

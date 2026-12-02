@@ -1,5 +1,4 @@
 export { WebhookModule } from './webhook.module';
-export { defineWebhook } from './webhook.config';
 
 export { WebhookSender, Send } from './decorators';
 

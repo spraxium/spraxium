@@ -37,28 +37,40 @@ export class ModuleLoader {
   private readonly activeScanners = new WeakSet<(instance: unknown, scope?: ModuleLoader) => void>();
   private readonly integrations: Array<ModuleIntegrationInstance> = [];
 
-  load(rootModule: Constructor, client: Client, globalProviders: Map<unknown, unknown> = new Map()): void {
+  load(
+    rootModule: Constructor | undefined,
+    client: Client,
+    globalProviders: Map<unknown, unknown> = new Map(),
+    pluginModules: ReadonlyArray<Constructor> = [],
+  ): void {
     for (const [token, instance] of globalProviders) {
       this.rootContainer.set(token, instance);
     }
+
     this.rootContainer.set(ListenerDispatcher, this.listenerDispatcher);
     this.rootContainer.set(PrefixDispatcher, this.prefixDispatcher);
     this.rootContainer.set(SlashDispatcher, this.slashDispatcher);
     this.rootContainer.set(ContextMenuDispatcher, this.contextMenuDispatcher);
     this.rootContainer.set(Client, client);
     this.rootContainer.set(ReadonlyContainer, this.rootContainer);
-    this.installIntegrations(rootModule);
-    this.loadModule(rootModule, this.rootContainer);
+    const roots = [...pluginModules];
+    if (rootModule) roots.push(rootModule);
+    this.installIntegrations(roots);
+
+    for (const root of roots) this.loadModule(root, this.rootContainer);
+
     this.log.debug('Module tree loaded');
   }
 
-  private installIntegrations(rootModule: Constructor): void {
+  private installIntegrations(roots: ReadonlyArray<Constructor>): void {
     const visited = new Set<Constructor>();
     const declarations = new Map<string, ModuleIntegration>();
+
     const collect = (module: Constructor): void => {
       if (visited.has(module)) return;
       visited.add(module);
       const metadata: ModuleMetadata = Reflect.getOwnMetadata(METADATA_KEYS.MODULE, module) ?? {};
+
       for (const declaration of metadata.integrations ?? []) {
         const previous = declarations.get(declaration.name);
         if (previous && previous !== declaration) {
@@ -66,9 +78,12 @@ export class ModuleLoader {
         }
         declarations.set(declaration.name, declaration);
       }
+
       for (const imported of metadata.imports ?? []) collect(imported);
     };
-    collect(rootModule);
+
+    for (const root of roots) collect(root);
+
     for (const declaration of declarations.values()) {
       const integration = declaration.setup({ container: this.rootContainer });
       this.integrations.push(integration);
@@ -140,14 +155,16 @@ export class ModuleLoader {
   }
 
   private instantiate<T>(ctor: Constructor<T>, container: SpraxiumContainer): T {
-    const injectMap: Map<number, unknown> = Reflect.getOwnMetadata(METADATA_KEYS.INJECT, ctor) ?? new Map();
+    const tokens = this.constructorTokens(ctor);
     const optionalSet: Set<number> = Reflect.getOwnMetadata(METADATA_KEYS.OPTIONAL, ctor) ?? new Set();
-
-    const paramTypes: Array<Constructor> = Reflect.getMetadata('design:paramtypes', ctor) ?? [];
     const args: Array<unknown> = [];
 
-    for (let i = 0; i < paramTypes.length; i++) {
-      const token = injectMap.get(i) ?? paramTypes[i];
+    for (const [i, token] of tokens.entries()) {
+      if (!(i in tokens)) {
+        args.push(undefined);
+        continue;
+      }
+
       const resolved = container.get(token);
 
       if (resolved === undefined && !optionalSet.has(i)) {
@@ -192,20 +209,27 @@ export class ModuleLoader {
     return instance;
   }
 
+  private constructorTokens(ctor: Constructor): Array<unknown> {
+    const paramTypes: Array<unknown> = Reflect.getMetadata('design:paramtypes', ctor) ?? [];
+    const tokens = [...paramTypes];
+    const explicit: Map<number, unknown> | undefined = Reflect.getOwnMetadata(METADATA_KEYS.INJECT, ctor);
+
+    for (const [index, token] of explicit ?? []) tokens[index] = token;
+
+    return tokens;
+  }
+
   private sortProviders(providers: Array<Constructor>, container: SpraxiumContainer): Array<Constructor> {
     if (providers.length <= 1) return providers;
 
-    const indexMap = new Map<Constructor, number>(providers.map((c, i) => [c, i]));
+    const indexMap = new Map<unknown, number>(providers.map((c, i) => [c, i]));
     const dependents: Array<Array<number>> = providers.map(() => []);
     const inDegree = new Array<number>(providers.length).fill(0);
 
     for (let i = 0; i < providers.length; i++) {
       const ctor = providers[i];
-      const injectMap: Map<number, unknown> = Reflect.getOwnMetadata(METADATA_KEYS.INJECT, ctor) ?? new Map();
-      const paramTypes: Array<Constructor> = Reflect.getMetadata('design:paramtypes', ctor) ?? [];
 
-      for (let j = 0; j < paramTypes.length; j++) {
-        const token = (injectMap.get(j) ?? paramTypes[j]) as Constructor;
+      for (const token of this.constructorTokens(ctor)) {
         const depIdx = indexMap.get(token);
 
         if (depIdx !== undefined && container.get(token) === undefined) {

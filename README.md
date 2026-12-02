@@ -28,8 +28,6 @@ You only install the packages your bot uses. Configuration lives in a typed `spr
 
 A Spraxium application is made of modules. Each module declares its providers, and the framework resolves their dependencies when the application starts. Lifecycle hooks such as `onBoot`, `onReady`, and `onShutdown` let services react to the application and Discord client state without putting everything in the entry file.
 
-Packages such as `@spraxium/rpc` and `@spraxium/schedule` plug into the same configuration layer through their own `define*` helpers. This keeps setup in one place and lets TypeScript catch configuration mistakes early.
-
 ## Example Apps
 
 Runnable examples live in [apps/](./apps/). They are also used to test how the packages work together, so they are a good reference when a feature needs more context than a short documentation snippet can provide.

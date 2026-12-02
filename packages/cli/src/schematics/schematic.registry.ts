@@ -67,13 +67,6 @@ export const ALL_SCHEMATICS: Array<Schematic> = [
     moduleArray: 'handlers',
   },
   {
-    name: 'http-controller',
-    aliases: ['hc'],
-    description: 'Generate an HTTP @Controller() + @HttpClientModule()',
-    fileSuffix: 'controller',
-    moduleArray: '',
-  },
-  {
     name: 'guard',
     aliases: ['gu'],
     description: 'Generate a custom @Guard() class',

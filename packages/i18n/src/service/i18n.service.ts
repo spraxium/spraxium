@@ -10,9 +10,11 @@ import type { InterpolationVars } from '../types/interpolation-vars.type';
 export class I18nService {
   private resolver: LocaleResolver | null = null;
   private store: I18nStore | null = null;
+  private fallbackLocales: Readonly<Record<string, ReadonlyArray<string>>> = {};
 
   /** Called by the lifecycle after the store is initialized. */
-  bind(store: I18nStore): void {
+  bind(store: I18nStore, fallbackLocales: Readonly<Record<string, ReadonlyArray<string>>> = {}): void {
+    this.fallbackLocales = fallbackLocales;
     this.store = store;
     this.resolver = new LocaleResolver(store);
   }
@@ -33,16 +35,14 @@ export class I18nService {
    * Synchronous, reads from the in-memory flat map.
    */
   t(key: string, locale: string, vars?: InterpolationVars): string {
-    const localeMap = LocaleRegistry.get(locale);
-    let raw = localeMap.get(key);
+    const translations = LocaleRegistry.getAllFlatMaps();
 
-    if (raw === undefined && locale !== LocaleRegistry.getDefault()) {
-      const defaultMap = LocaleRegistry.get(LocaleRegistry.getDefault());
-      raw = defaultMap.get(key);
+    for (const candidate of this.localeChain(locale)) {
+      const raw = translations.get(candidate)?.get(key);
+      if (raw !== undefined) return vars ? LocaleInterpolator.interpolate(raw, vars) : raw;
     }
 
-    if (raw === undefined) return key;
-    return vars ? LocaleInterpolator.interpolate(raw, vars) : raw;
+    return key;
   }
 
   /**
@@ -52,7 +52,7 @@ export class I18nService {
    * `tp('items', 'pt-BR', 3)` → uses key `items_other` with `{{count}}` = 3
    */
   tp(key: string, locale: string, count: number, vars?: InterpolationVars): string {
-    return PluralResolver.resolve(key, locale, count, vars);
+    return PluralResolver.resolve(key, locale, count, vars, this.localeChain(locale));
   }
 
   /**
@@ -103,6 +103,10 @@ export class I18nService {
    */
   async resolveLocale(userId?: string, guildId?: string): Promise<string> {
     return this.getResolver().resolve(userId, guildId);
+  }
+
+  private localeChain(locale: string): Array<string> {
+    return [...new Set([locale, ...(this.fallbackLocales[locale] ?? []), LocaleRegistry.getDefault()])];
   }
 
   /** List all registered locale identifiers. */

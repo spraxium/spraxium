@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import type { ExtraPackage, ScaffoldOptions } from '../interfaces';
 import type { FileSystem } from './file-system.service';
 import type { TemplateService } from './template.service';
@@ -16,40 +17,56 @@ export class ScaffoldService {
       options.template,
       options.monorepoRoot,
     );
+
     if (options.template === 'default') {
       await this.fs.writeFile(
-        path.join(options.dir, 'src', 'app.module.ts'),
-        this.renderAppModule(options.extras),
+        path.join(options.dir, 'spraxium.config.ts'),
+        this.renderConfig(options.extras),
       );
+
+      if (options.extras.some((extra) => extra.pkg === '@spraxium/signal')) {
+        await this.addSignalEnvironment(options.dir);
+      }
     }
   }
 
-  private renderAppModule(extras: ReadonlyArray<ExtraPackage>): string {
-    const withModules = extras.filter((e) => e.module !== null);
+  private async addSignalEnvironment(projectRoot: string): Promise<void> {
+    const file = path.join(projectRoot, '.env.example');
+    const content = await this.fs.readFile(file);
 
-    if (withModules.length === 0) {
-      return [
-        "import { Module } from '@spraxium/common';",
-        '',
-        '@Module({})',
-        'export class AppModule {}',
-        '',
-      ].join('\n');
-    }
-
-    const lines: Array<string> = ["import { Module } from '@spraxium/common';"];
-    for (const extra of withModules) {
-      lines.push(`import { ${extra.module} } from '${extra.pkg}';`);
-    }
-    lines.push(
-      '',
-      '@Module({',
-      `  imports: [${withModules.map((e) => e.module).join(', ')}],`,
-      '})',
-      'export class AppModule {}',
-      '',
+    await this.fs.writeFile(
+      file,
+      content.trimEnd() +
+        '\n\n# Signal transport settings\nSIGNAL_CHANNEL_ID=\nSIGNAL_WEBHOOK_IDS=\nSIGNAL_HMAC_SECRET=\n',
     );
+  }
 
+  private renderConfig(extras: ReadonlyArray<ExtraPackage>): string {
+    const lines: Array<string> = [
+      "import { defineConfig } from '@spraxium/core';",
+      '',
+      'export default defineConfig((env) => ({',
+      '  debug: env.isNeutral,',
+      '',
+      '  plugins: {',
+    ];
+
+    for (const { pkg, pluginOptions } of extras) {
+      if (pluginOptions === null) continue;
+
+      const key = JSON.stringify(pkg);
+
+      if (pluginOptions.length === 0) {
+        lines.push(`    ${key}: {},`);
+        continue;
+      }
+
+      lines.push(`    ${key}: {`);
+      for (const line of pluginOptions) lines.push(`      ${line}`);
+      lines.push('    },');
+    }
+
+    lines.push('  },', '}));', '');
     return lines.join('\n');
   }
 }

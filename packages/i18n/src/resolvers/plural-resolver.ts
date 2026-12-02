@@ -19,28 +19,26 @@ export class PluralResolver {
     }
   }
 
-  static resolve(key: string, locale: string, count: number, vars?: InterpolationVars): string {
-    const category = PluralResolver.getCategory(locale, count);
-    const map = LocaleRegistry.get(locale);
+  static resolve(
+    key: string,
+    locale: string,
+    count: number,
+    vars?: InterpolationVars,
+    localeChain: ReadonlyArray<string> = [locale, LocaleRegistry.getDefault()],
+  ): string {
+    const translations = LocaleRegistry.getAllFlatMaps();
     const sep = I18N_DEFAULTS.PLURAL_SEPARATOR;
 
-    const candidateKey = `${key}${sep}${category}`;
-    let raw = map.get(candidateKey);
+    for (const candidate of localeChain) {
+      const map = translations.get(candidate);
+      if (!map) continue;
 
-    if (raw === undefined && category !== 'other') {
-      raw = map.get(`${key}${sep}other`);
+      const category = PluralResolver.getCategory(candidate, count);
+      const raw = map.get(key + sep + category) ?? map.get(`${key + sep}other`);
+      if (raw !== undefined) return LocaleInterpolator.interpolate(raw, { count, ...vars });
     }
 
-    // Fallback to default locale
-    if (raw === undefined && locale !== LocaleRegistry.getDefault()) {
-      const defaultMap = LocaleRegistry.get(LocaleRegistry.getDefault());
-      raw = defaultMap.get(candidateKey) ?? defaultMap.get(`${key}${sep}other`);
-    }
-
-    if (raw === undefined) return key;
-
-    const allVars = { count, ...vars };
-    return LocaleInterpolator.interpolate(raw, allVars);
+    return key;
   }
 
   private static getCategory(locale: string, count: number): PluralCategory {

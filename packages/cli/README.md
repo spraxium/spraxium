@@ -19,6 +19,7 @@ npm install -g @spraxium/cli
 | `spraxium new <name>` | Scaffold a new Spraxium project |
 | `spraxium generate <type> <name>` | Generate a module, service, task, boot-service, or listener |
 | `spraxium build` | Build the project for production |
+| `spraxium plugin sync` | Refresh TypeScript options for installed plugins |
 | `spraxium dev` | Start the bot in watch mode |
 | `spraxium start` | Start the built project |
 | `spraxium database` | Add a database driver to the project |
@@ -37,6 +38,15 @@ spraxium generate module moderation
 # Run in development mode with watch and auto-restart
 spraxium dev
 ```
+
+### Starter templates
+
+Choose a template when you run `spraxium new`.
+
+- `default` starts with the core packages and a choice of optional modules.
+- `slash-bot` includes a ready-to-use `/ping` slash command.
+- `moderation-bot` includes `/mod timeout` and `/mod untimeout` with moderation permission checks.
+- `welcome-bot` greets new members in the server’s system channel or a configured text channel.
 
 ### Switching Spraxium releases
 

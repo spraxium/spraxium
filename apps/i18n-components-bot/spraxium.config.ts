@@ -4,5 +4,9 @@ import { i18nConfig } from './config/i18n.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [componentsConfig, i18nConfig],
+
+  plugins: {
+    '@spraxium/components': componentsConfig,
+    '@spraxium/i18n': i18nConfig,
+  },
 }));

@@ -9,6 +9,8 @@ export default defineConfig({
       'packages/signal-client',
       'packages/env',
       'packages/cli',
+      'packages/i18n',
+      'packages/webhook',
       'packages/schedule',
       'packages/components',
       'apps/sandbox',

@@ -1,5 +1,4 @@
 export { ScheduleModule } from './schedule.module';
-export { defineSchedule } from './schedule.config';
 export * from './decorators';
 export * from './enums';
 export * from './drivers';

@@ -39,7 +39,7 @@ export class ContextMenuRegistrar {
         resolved.config.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message,
       );
 
-    if (resolved.config.dmPermission !== undefined) {
+    if (!resolved.config.guild && resolved.config.dmPermission !== undefined) {
       builder.setContexts(
         resolved.config.dmPermission
           ? [
@@ -50,6 +50,7 @@ export class ContextMenuRegistrar {
           : [InteractionContextType.Guild],
       );
     }
+
     if (resolved.config.defaultMemberPermissions !== undefined) {
       builder.setDefaultMemberPermissions(resolved.config.defaultMemberPermissions);
     }

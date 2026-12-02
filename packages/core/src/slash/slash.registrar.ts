@@ -30,77 +30,45 @@ export class SlashRegistrar {
   public async register(
     token: string,
     clientId: string,
-    guildId?: string,
     force = false,
     extraPayloads: Array<RESTPostAPIApplicationCommandsJSONBody> = [],
     extraGuildPayloads: Map<string, Array<RESTPostAPIApplicationCommandsJSONBody>> = new Map(),
   ): Promise<void> {
-    const slashGlobalPayloads = this.buildGlobalPayloads();
-    const globalPayloads = [...slashGlobalPayloads, ...extraPayloads];
+    const destinations = new Map<string | null, Array<RESTPostAPIApplicationCommandsJSONBody>>();
+    if (extraPayloads.length > 0) destinations.set(null, [...extraPayloads]);
 
-    const commandGuilds = this.registry.getCommandGuilds();
-    const allGuilds = new Set<string>([...commandGuilds, ...extraGuildPayloads.keys()]);
+    for (const [guildId, payloads] of extraGuildPayloads) {
+      if (payloads.length > 0) destinations.set(guildId, [...payloads]);
+    }
 
-    if (globalPayloads.length === 0 && allGuilds.size === 0) return;
+    for (const [guildId, commands] of this.registry.publicationPlan().entries()) {
+      const payloads = destinations.get(guildId) ?? [];
+
+      for (const command of commands.values()) {
+        payloads.push(this.buildCommandPayload(command.ctor, command, guildId === null));
+      }
+
+      destinations.set(guildId, payloads);
+    }
 
     const rest = new REST({ version: '10' }).setToken(token);
 
-    if (globalPayloads.length > 0) {
-      const skipGlobal =
-        !force && process.env.NODE_ENV === 'development' && this.isUnchanged('global', globalPayloads);
-
-      if (skipGlobal) {
-        this.log.raw(`${ANSI.yellow('⊘')}  Application commands unchanged , skipped REST registration (dev)`);
-      } else {
-        const route = guildId
-          ? Routes.applicationGuildCommands(clientId, guildId)
-          : Routes.applicationCommands(clientId);
-
-        await rest.put(route, { body: globalPayloads });
-
-        const slashCount = slashGlobalPayloads.length;
-        const extraCount = extraPayloads.length;
-        const parts: Array<string> = [];
-        if (slashCount > 0) parts.push(`${slashCount} slash`);
-        if (extraCount > 0) parts.push(`${extraCount} context menu`);
-
-        this.log.raw(
-          `${ANSI.green('✔')}  Registered ${parts.join(' + ')} command(s)${guildId ? ` for guild ${guildId}` : ' globally'}`,
-        );
-
-        if (process.env.NODE_ENV === 'development') {
-          this.writeHash('global', globalPayloads);
-        }
-      }
-    }
-
-    for (const cmdGuild of allGuilds) {
-      const perGuildPayloads = [
-        ...this.buildGuildPayloads(cmdGuild),
-        ...(extraGuildPayloads.get(cmdGuild) ?? []),
-      ];
-      if (perGuildPayloads.length === 0) continue;
-
-      const skipGuild =
-        !force &&
-        process.env.NODE_ENV === 'development' &&
-        this.isUnchanged(`guild:${cmdGuild}`, perGuildPayloads);
-
-      if (skipGuild) {
-        this.log.raw(
-          `${ANSI.yellow('⊘')}  Guild ${cmdGuild} commands unchanged - skipped REST registration (dev)`,
-        );
+    for (const [guildId, payloads] of destinations) {
+      const scope = guildId === null ? 'global' : `guild ${guildId}`;
+      const key = `${clientId}:${guildId ?? 'global'}`;
+      const useCache = process.env.NODE_ENV === 'development';
+      if (!force && useCache && this.isUnchanged(key, payloads)) {
+        this.log.raw(`${ANSI.yellow('⊘')} Application commands unchanged for ${scope}`);
         continue;
       }
 
-      await rest.put(Routes.applicationGuildCommands(clientId, cmdGuild), { body: perGuildPayloads });
-      this.log.raw(
-        `${ANSI.green('✔')}  Registered ${perGuildPayloads.length} command(s) for guild ${cmdGuild} (per-command override)`,
-      );
-
-      if (process.env.NODE_ENV === 'development') {
-        this.writeHash(`guild:${cmdGuild}`, perGuildPayloads);
-      }
+      const route =
+        guildId === null
+          ? Routes.applicationCommands(clientId)
+          : Routes.applicationGuildCommands(clientId, guildId);
+      await rest.put(route, { body: payloads });
+      this.log.raw(`${ANSI.green('✔')} Registered ${payloads.length} application command(s) for ${scope}`);
+      if (useCache) this.writeHash(key, payloads);
     }
   }
 
@@ -141,21 +109,10 @@ export class SlashRegistrar {
     );
   }
 
-  private buildGlobalPayloads(): Array<RESTPostAPIChatInputApplicationCommandsJSONBody> {
-    return Array.from(this.registry.allCommands().entries())
-      .filter(([, resolved]) => !resolved.config.guild)
-      .map(([ctor, resolved]) => this.buildCommandPayload(ctor, resolved));
-  }
-
-  private buildGuildPayloads(guild: string): Array<RESTPostAPIChatInputApplicationCommandsJSONBody> {
-    return Array.from(this.registry.allCommands().entries())
-      .filter(([, resolved]) => resolved.config.guild === guild)
-      .map(([ctor, resolved]) => this.buildCommandPayload(ctor, resolved));
-  }
-
   private buildCommandPayload(
     ctor: Constructor,
     resolved: ResolvedSlashCommand,
+    global = resolved.config.guild === undefined,
   ): RESTPostAPIChatInputApplicationCommandsJSONBody {
     const builder = new SlashCommandBuilder()
       .setName(resolved.config.name)
@@ -169,7 +126,7 @@ export class SlashRegistrar {
       }
     }
 
-    if (resolved.config.dmPermission !== undefined) {
+    if (global && resolved.config.dmPermission !== undefined) {
       builder.setContexts(
         resolved.config.dmPermission
           ? [
@@ -180,6 +137,7 @@ export class SlashRegistrar {
           : [InteractionContextType.Guild],
       );
     }
+
     if (resolved.config.defaultMemberPermissions !== undefined) {
       builder.setDefaultMemberPermissions(resolved.config.defaultMemberPermissions);
     }

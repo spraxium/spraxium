@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+
+import { getCallSites } from 'node:util';
+
 import { METADATA_KEYS } from '../constants/metadata-keys.constant';
 import type { SlashCommandConfig } from '../interfaces/slash-command-config.interface';
 
@@ -24,7 +27,9 @@ import type { SlashCommandConfig } from '../interfaces/slash-command-config.inte
  * export class AdminCommand {}
  */
 export function SlashCommand(config: SlashCommandConfig): ClassDecorator {
+  const source = getCallSites(2, { sourceMap: true })[1]?.scriptName;
   return (target) => {
+    if (source) Reflect.defineMetadata(METADATA_KEYS.SLASH_COMMAND_SOURCE, source, target);
     Reflect.defineMetadata(METADATA_KEYS.SLASH_COMMAND, config, target);
     Reflect.defineMetadata(METADATA_KEYS.INJECTABLE, true, target);
   };

@@ -1,3 +1,7 @@
+import type { MessageMentionOptions } from 'discord.js';
+
+import type { WebhookAliasConfig } from './webhook-alias-config.interface';
+
 export interface WebhookConfig {
   /**
    * Named webhook registry. Each key is an alias used throughout the application
@@ -9,7 +13,10 @@ export interface WebhookConfig {
    *   logs: process.env.WEBHOOK_LOGS ?? '',
    * }
    */
-  webhooks: Record<string, string>;
+  webhooks: Record<string, string | WebhookAliasConfig>;
+
+  /** Default allowed mentions when the alias and the outgoing message omit a policy. */
+  allowedMentions?: MessageMentionOptions;
 
   /**
    * Default username override applied to every send call unless overridden per-call.

@@ -1,6 +1,5 @@
 export { I18nModule } from './i18n.module';
 export { I18nLifecycle } from './i18n.lifecycle';
-export { defineI18n } from './i18n.config';
 export { I18nService } from './service';
 export { LocaleRegistry } from './registry';
 export { LocaleInterpolator, LocaleResolver, PluralResolver } from './resolvers';

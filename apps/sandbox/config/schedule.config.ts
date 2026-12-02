@@ -1,7 +1,7 @@
-import { RedisScheduleDriver, defineSchedule } from '@spraxium/schedule';
+import type { ScheduleConfig } from '@spraxium/schedule';
 
-export const scheduleConfig = defineSchedule({
+export const scheduleConfig = {
   timezone: 'America/Sao_Paulo',
   defaultLockTtlMs: 60_000,
   disableAll: false,
-});
+} satisfies ScheduleConfig;

@@ -4,3 +4,4 @@ output/
 node_modules/
 .env
 *.log
+src/spraxium-plugins.generated.d.ts

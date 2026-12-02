@@ -3,6 +3,8 @@ import { developmentConfig } from './config/development.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [],
+
+  plugins: {},
+
   dev: developmentConfig,
 }));

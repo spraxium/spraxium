@@ -40,7 +40,7 @@ export class SlashBinder {
     const sub = interaction.options.getSubcommand(false) ?? undefined;
     const group = interaction.options.getSubcommandGroup(false) ?? undefined;
 
-    const handler = this.registry.findHandler(commandName, sub, group);
+    const handler = this.registry.findHandler(commandName, sub, group, interaction.commandGuildId);
     if (!handler) return;
 
     await this.invoker.run(handler, interaction);
@@ -52,7 +52,11 @@ export class SlashBinder {
     const commandName = interaction.commandName;
     const focused = interaction.options.getFocused(true);
 
-    const autocomplete = this.registry.findAutocomplete(commandName, focused.name);
+    const autocomplete = this.registry.findAutocomplete(
+      commandName,
+      focused.name,
+      interaction.commandGuildId,
+    );
     if (!autocomplete) {
       await interaction.respond([]);
       return;

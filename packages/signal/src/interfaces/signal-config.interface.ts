@@ -2,7 +2,7 @@ import type { PersistNoncesOption } from '../types/persist-nonces-option.type';
 
 /**
  * Configuration for the Signal plugin.
- * Pass this to `defineSignal()` in `defineConfig({ plugins: [...] })`.
+ * Set these options under @spraxium/signal in the plugins map.
  */
 export interface SignalConfig {
   /**

@@ -9,7 +9,6 @@
       "@spraxium/components",
       "@spraxium/core",
       "@spraxium/env",
-      "@spraxium/http",
       "@spraxium/i18n",
       "@spraxium/logger",
       "@spraxium/schedule",

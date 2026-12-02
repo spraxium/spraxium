@@ -48,11 +48,10 @@ export class ConfigUpdateListener {
 ```typescript
 // app.module.ts
 import { Module } from '@spraxium/common';
-import { SignalModule } from '@spraxium/signal';
+
 import { ConfigUpdateListener } from './config-update.listener';
 
 @Module({
-  imports: [SignalModule],
   providers: [ConfigUpdateListener],
 })
 export class AppModule {}
@@ -61,17 +60,16 @@ export class AppModule {}
 ```typescript
 // spraxium.config.ts: signal config lives here
 import { defineConfig } from '@spraxium/core';
-import { defineSignal } from '@spraxium/signal';
 
 export default defineConfig({
-  plugins: [
-    defineSignal({
+  plugins: {
+    '@spraxium/signal': {
       channelId: process.env.SIGNAL_CHANNEL_ID ?? '',
       allowedWebhookIds: [process.env.SIGNAL_WEBHOOK_ID ?? ''],
       hmacSecret: process.env.SIGNAL_HMAC_SECRET ?? '',
       deleteAfterProcessing: true,
-    }),
-  ],
+    },
+  },
 });
 ```
 
@@ -79,23 +77,28 @@ export default defineConfig({
 
 Signal keeps nonces in memory by default. Use `persistNonces: true` to save them to `.spraxium/signal-nonces.json` or `persistNonces: { path }` to choose the file. You can also provide your own `NonceStore` with `persistNonces: { store }`.
 
-For multiple bot instances, install `ioredis` and configure Redis in `defineSignal`. In this example, `env` contains validated environment variables and `REDIS_PORT` is a number.
+For multiple bot instances, install `ioredis` and configure Redis in `plugins["@spraxium/signal"]`. In this example, `env` contains validated environment variables and `REDIS_PORT` is a number.
 
 ```typescript
-import { defineSignal } from '@spraxium/signal';
+import { defineConfig } from '@spraxium/core';
+
 import { env } from './env';
 
-export const signal = defineSignal({
-  channelId: env.SIGNAL_CHANNEL_ID,
-  allowedWebhookIds: [env.SIGNAL_WEBHOOK_ID],
-  hmacSecret: env.SIGNAL_HMAC_SECRET,
-  persistNonces: {
-    type: 'redis',
-    host: env.REDIS_HOST,
-    port: env.REDIS_PORT,
-    username: env.REDIS_USERNAME,
-    password: env.REDIS_PASSWORD,
-    keyPrefix: 'my-bot:prod:signal:nonce:',
+export default defineConfig({
+  plugins: {
+    '@spraxium/signal': {
+      channelId: env.SIGNAL_CHANNEL_ID,
+      allowedWebhookIds: [env.SIGNAL_WEBHOOK_ID],
+      hmacSecret: env.SIGNAL_HMAC_SECRET,
+      persistNonces: {
+        type: 'redis',
+        host: env.REDIS_HOST,
+        port: env.REDIS_PORT,
+        username: env.REDIS_USERNAME,
+        password: env.REDIS_PASSWORD,
+        keyPrefix: 'my-bot:prod:signal:nonce:',
+      },
+    },
   },
 });
 ```

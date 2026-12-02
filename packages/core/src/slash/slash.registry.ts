@@ -6,7 +6,10 @@ import type {
   SlashCommandConfig,
   SlashCommandHandlerMetadata,
 } from '@spraxium/common';
+
 import { resolveOptionsFromCommand } from './helpers';
+import type { SlashPublishingConfig } from './interfaces/slash-publishing-config.interface';
+import { SlashPublicationPlan } from './slash-publication.plan';
 import type {
   ResolvedAutocompleteHandler,
   ResolvedSlashCommand,
@@ -16,9 +19,10 @@ import type {
 
 export class SlashRegistry {
   private readonly commands = new Map<Constructor, ResolvedSlashCommand>();
-  private readonly nameIndex = new Map<string, Constructor>();
+  private plan?: SlashPublicationPlan;
+  private publishingConfig?: SlashPublishingConfig;
   private readonly handlers: Array<ResolvedSlashHandler> = [];
-  private readonly autocompleteHandlers = new Map<string, ResolvedAutocompleteHandler>();
+  private readonly autocompleteHandlers = new Map<Constructor, Map<string, ResolvedAutocompleteHandler>>();
 
   public registerCommand(ctor: Constructor): void {
     const config = Reflect.getOwnMetadata(METADATA_KEYS.SLASH_COMMAND, ctor) as
@@ -26,9 +30,10 @@ export class SlashRegistry {
       | undefined;
     if (!config) return;
 
-    const resolved: ResolvedSlashCommand = { config, ctor };
+    const source = Reflect.getOwnMetadata(METADATA_KEYS.SLASH_COMMAND_SOURCE, ctor) as string | undefined;
+    const resolved: ResolvedSlashCommand = { config, ctor, source };
     this.commands.set(ctor, resolved);
-    this.nameIndex.set(config.name.toLowerCase(), ctor);
+    this.plan = undefined;
   }
 
   public registerHandler(ctor: Constructor, instance: unknown): void {
@@ -58,32 +63,49 @@ export class SlashRegistry {
     const command = this.commands.get(meta.command as Constructor);
     if (!command) return;
 
-    const key = `${command.config.name.toLowerCase()}:${meta.optionName}`;
-    this.autocompleteHandlers.set(key, {
+    const options =
+      this.autocompleteHandlers.get(command.ctor) ?? new Map<string, ResolvedAutocompleteHandler>();
+    options.set(meta.optionName, {
       commandName: command.config.name,
       optionName: meta.optionName,
       instance,
-      handlerCtor: ctor as new (...args: unknown[]) => unknown,
+      handlerCtor: ctor as new (...args: Array<unknown>) => unknown,
     });
+    this.autocompleteHandlers.set(command.ctor, options);
   }
 
-  public findHandler(commandName: string, sub?: string, group?: string): ResolvedSlashHandler | undefined {
-    const name = commandName.toLowerCase();
+  public configurePublishing(config?: SlashPublishingConfig): void {
+    this.plan = new SlashPublicationPlan(this.commands, config);
+    this.publishingConfig = config;
+  }
+
+  public publicationPlan(): SlashPublicationPlan {
+    this.plan ??= new SlashPublicationPlan(this.commands, this.publishingConfig);
+    return this.plan;
+  }
+
+  public findHandler(
+    commandName: string,
+    sub?: string,
+    group?: string,
+    guildId: string | null = null,
+  ): ResolvedSlashHandler | undefined {
+    const command = this.publicationPlan().find(commandName, guildId);
+    if (!command) return undefined;
+
     return this.handlers.find(
-      (h) => h.config.name.toLowerCase() === name && h.meta.sub === sub && h.meta.group === group,
+      (handler) =>
+        handler.commandCtor === command.ctor && handler.meta.sub === sub && handler.meta.group === group,
     );
   }
 
-  public findAutocomplete(commandName: string, optionName: string): ResolvedAutocompleteHandler | undefined {
-    return this.autocompleteHandlers.get(`${commandName.toLowerCase()}:${optionName}`);
-  }
-
-  public getCommandGuilds(): Set<string> {
-    const guilds = new Set<string>();
-    for (const [, resolved] of this.commands) {
-      if (resolved.config.guild) guilds.add(resolved.config.guild);
-    }
-    return guilds;
+  public findAutocomplete(
+    commandName: string,
+    optionName: string,
+    guildId: string | null = null,
+  ): ResolvedAutocompleteHandler | undefined {
+    const command = this.publicationPlan().find(commandName, guildId);
+    return command && this.autocompleteHandlers.get(command.ctor)?.get(optionName);
   }
 
   public allCommands(): ReadonlyMap<Constructor, ResolvedSlashCommand> {

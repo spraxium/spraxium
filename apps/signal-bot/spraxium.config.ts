@@ -3,5 +3,8 @@ import { signalConfig } from './config/signal.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [signalConfig],
+
+  plugins: {
+    '@spraxium/signal': signalConfig,
+  },
 }));

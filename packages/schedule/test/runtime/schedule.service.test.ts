@@ -14,7 +14,6 @@ vi.mock('@spraxium/core', async (importOriginal) => {
       error: vi.fn(),
     })),
     ModuleLoader: { instanceScanners: new Set() },
-    ConfigStore: { getPluginConfig: vi.fn() },
   };
 });
 

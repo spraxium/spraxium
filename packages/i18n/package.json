@@ -30,10 +30,15 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./spraxium-plugin": {
+      "types": "./dist/i18n.plugin.d.ts",
+      "import": "./dist/i18n.plugin.js"
+    },
+    "./spraxium.plugin.json": "./dist/spraxium.plugin.json"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node ../../scripts/write-plugin-manifest.mjs",
     "dev": "tsdown --watch",
     "test": "vitest run"
   },

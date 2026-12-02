@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { Module } from '@spraxium/common';
-import { ConfigStore, ModuleLoader } from '@spraxium/core';
+import { ModuleLoader } from '@spraxium/core';
 import { Client } from 'discord.js';
 
-const { SignalModule, SignalListener, OnSignal, defineSignal, createSignalPayload } = await import(
+const { SignalModule, SignalListener, OnSignal, createSignalPayload } = await import(
   pathToFileURL(process.argv[2]).href
 );
 const received = [];
@@ -36,11 +38,14 @@ const client = new Client({ intents: [] });
 const loader = new ModuleLoader();
 const scanners = ModuleLoader.instanceScanners.size;
 const listeners = client.listenerCount('messageCreate');
-ConfigStore.load({ plugins: [defineSignal(config)] });
+const { default: plugin } = await import(
+  pathToFileURL(join(dirname(process.argv[2]), 'signal.plugin.js')).href
+);
 
 try {
-  loader.load(AppModule, client);
+  loader.load(AppModule, client, new Map([[plugin.configToken, config]]), [plugin.module]);
   await loader.runBootHooks();
+
   assert.equal(client.listenerCount('messageCreate'), listeners + 1);
   assert.equal(ModuleLoader.instanceScanners.size, scanners + 1);
 
@@ -59,7 +64,6 @@ try {
   assert.deepEqual(received, [{ payload, event: 'config.update' }]);
 } finally {
   await loader.runShutdownHooks();
-  ConfigStore.reset();
   await client.destroy();
 }
 

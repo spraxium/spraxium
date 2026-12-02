@@ -3,5 +3,8 @@ import { webhookConfig } from './config/webhook.config';
 
 export default defineConfig((env) => ({
   debug: env.isNeutral,
-  plugins: [webhookConfig],
+
+  plugins: {
+    '@spraxium/webhook': webhookConfig,
+  },
 }));

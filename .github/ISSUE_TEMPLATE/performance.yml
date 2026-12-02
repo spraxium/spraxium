@@ -18,7 +18,6 @@ body:
         - "@spraxium/components"
         - "@spraxium/cli"
         - "@spraxium/env"
-        - "@spraxium/http"
         - "@spraxium/i18n"
         - "@spraxium/analytics"
         - "@spraxium/schedule"

@@ -27,10 +27,15 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./spraxium-plugin": {
+      "types": "./dist/webhook.plugin.d.ts",
+      "import": "./dist/webhook.plugin.js"
+    },
+    "./spraxium.plugin.json": "./dist/spraxium.plugin.json"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node ../../scripts/write-plugin-manifest.mjs",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "lint": "biome check src/"
@@ -40,9 +45,9 @@
     "reflect-metadata": "^0.2.2"
   },
   "peerDependencies": {
-    "@spraxium/common": "*",
-    "@spraxium/core": "*",
-    "@spraxium/logger": "*",
+    "@spraxium/common": "workspace:^",
+    "@spraxium/core": "workspace:^",
+    "@spraxium/logger": "workspace:^",
     "discord.js": "^14.28.1"
   },
   "devDependencies": {

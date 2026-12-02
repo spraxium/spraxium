@@ -1,13 +1,15 @@
-import { Injectable } from '@spraxium/common';
-import { ConfigStore, ConfigurationException, ModuleLoader } from '@spraxium/core';
+import { Inject, Injectable, Optional, ReadonlyContainer } from '@spraxium/common';
+import { ConfigurationException, ModuleLoader } from '@spraxium/core';
 import { logger } from '@spraxium/logger';
+
 import { MESSAGES } from '../constants/messages.constant';
 import { MemoryDriver } from '../drivers/memory.driver';
 import type { JobEntry } from '../interfaces/job-entry.interface';
 import type { JobStatus } from '../interfaces/job-status.interface';
 import type { ScheduleDriver } from '../interfaces/schedule-driver.interface';
 import { JobMetadataReader } from '../metadata/job-metadata.reader';
-import { defineSchedule } from '../schedule.config';
+import { SCHEDULE_CONFIG } from '../schedule-config.token';
+import type { ScheduleConfig } from '../interfaces/schedule-config.interface';
 import { CronParser } from '../utils/cron.parser';
 import { ScheduleValidator } from '../validation/schedule.validator';
 import { JobExecutor } from './job.executor';
@@ -31,7 +33,10 @@ export class ScheduleRegistry {
   private driverInitialized = false;
   private scope?: ModuleLoader;
 
-  constructor() {
+  constructor(
+    @Optional() @Inject(SCHEDULE_CONFIG) private readonly config?: Readonly<ScheduleConfig>,
+    @Optional() @Inject(ReadonlyContainer) private readonly container?: ReadonlyContainer,
+  ) {
     ModuleLoader.instanceScanners.add(this.scannerFn);
   }
 
@@ -124,8 +129,9 @@ export class ScheduleRegistry {
   }
 
   private scan(instance: unknown, scope?: ModuleLoader): void {
-    if (this.closing) return;
+    if (this.closing || (scope && this.container && scope.getContainer() !== this.container)) return;
     if (this.scope && scope && this.scope !== scope) return;
+
     this.scope ??= scope;
     for (const job of this.scanner.scan(instance)) {
       if (this.booted) this.start(job);
@@ -138,7 +144,7 @@ export class ScheduleRegistry {
   }
 
   private async initialize(): Promise<void> {
-    const config = ConfigStore.getPluginConfig(defineSchedule) ?? {};
+    const config = this.config ?? {};
     ScheduleValidator.config(config);
     this.driver = config.driver ?? this.driver;
     ScheduleValidator.driver(this.driver);
