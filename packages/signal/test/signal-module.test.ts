@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,9 @@ beforeAll(async () => {
     clean: false,
     logLevel: 'silent',
   });
+
+  const manifest = await readFile(path.join(directory, 'spraxium.plugin.json'), 'utf8');
+  expect(JSON.parse(manifest)).toMatchObject({ id: '@spraxium/signal' });
 }, 60000);
 
 afterAll(async () => {

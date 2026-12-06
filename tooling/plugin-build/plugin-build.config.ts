@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { defineConfig, type UserConfigFn } from 'tsdown';
@@ -8,22 +9,48 @@ const writer = fileURLToPath(new URL('./write-plugin-manifest.entry.ts', import.
 const corePackage = fileURLToPath(new URL('../../packages/core/package.json', import.meta.url));
 
 export function definePluginBuild(directory: string, entry: string): UserConfigFn {
-  return defineConfig(({ watch }) => ({
-    cwd: directory,
-    entry: ['src/index.ts', entry],
+  return defineConfig(({ watch }) => {
+    let previousWrite = Promise.resolve();
 
-    format: ['esm'],
-    fixedExtension: false,
+    return {
+      cwd: directory,
+      entry: ['src/index.ts', entry],
 
-    dts: true,
+      format: ['esm'],
+      fixedExtension: false,
 
-    clean: !watch,
-    sourcemap: true,
-    hash: false,
+      dts: true,
 
-    async onSuccess(config, signal) {
-      // Each invocation loads the rebuilt module and its chunks in a fresh process.
-      await execute(process.execPath, [writer, directory, corePackage, config.outDir], { signal });
-    },
-  }));
+      clean: !watch,
+      sourcemap: true,
+      hash: false,
+
+      hooks: {
+        'build:done'({ options: { outDir } }) {
+          const write = previousWrite.then(() => writeManifest(directory, outDir, Boolean(watch)));
+          // Report this write's error to tsdown and still run the next write.
+          previousWrite = write.catch(() => {});
+          return write;
+        },
+      },
+    };
+  });
+}
+
+async function writeManifest(directory: string, outDir: string, watch: boolean): Promise<void> {
+  const args = [writer, directory, corePackage, outDir];
+
+  if (watch) {
+    // The compiled dependencies can briefly be unavailable while their own watchers write to dist.
+    for (const retryDelay of [100, 200, 400]) {
+      try {
+        await execute(process.execPath, args);
+        return;
+      } catch {
+        await delay(retryDelay);
+      }
+    }
+  }
+
+  await execute(process.execPath, args);
 }

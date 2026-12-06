@@ -46,7 +46,7 @@ export class EnvValidator {
       .map((r) => r.error);
 
     if (errors.length > 0) {
-      if (process.env.NODE_ENV !== 'development') {
+      if (process.env.NODE_ENV !== 'development' || options?.waitForFix === false) {
         EnvPrinter.printFailureAndExit(errors);
       }
 

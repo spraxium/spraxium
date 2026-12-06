@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@embedded-postgres/windows-x64": "18.4.0-beta.17",
-    "mongodb-memory-server-core": "11.4.0"
+    "mongodb-memory-server-core": "11.4.0",
+    "mysql2": "3.24.6",
+    "pg": "8.23.1"
   },
   "allowScripts": {
     "@embedded-postgres/windows-x64": true

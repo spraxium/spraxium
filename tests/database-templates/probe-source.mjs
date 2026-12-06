@@ -59,7 +59,7 @@ ${imports}
 @Module({ imports: [AppModule], exports: [StorageService] })
 class TestModule {}
 
-const env = EnvValidator.validate(AppEnv, { silent: true });
+const env = EnvValidator.validate(AppEnv, { silent: true, waitForFix: false });
 const client = new Client({ intents: [] });
 const modules = new ModuleLoader();
 modules.load(TestModule, client, new Map([[AppEnv, env]]));

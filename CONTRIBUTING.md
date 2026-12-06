@@ -61,7 +61,7 @@ The integration suite generates every database template, runs the migrations, an
 spraxium/
 ├── packages/         # Core framework packages (@spraxium/*)
 │   ├── core/
-│   ├── http/
+│   ├── components/
 │   ├── common/
 │   └── ...
 ├── apps/
@@ -72,8 +72,8 @@ spraxium/
 Each package under `packages/` is independently publishable. When working on a package, navigate into it directly or use pnpm filters:
 
 ```bash
-pnpm --filter @spraxium/http build
-pnpm --filter @spraxium/http test
+pnpm --filter @spraxium/components... run build
+pnpm --filter @spraxium/components test
 ```
 
 ---
@@ -89,7 +89,7 @@ pnpm --filter @spraxium/http test
    ```
 5. **Run type checks:**
    ```bash
-   pnpm --filter ./packages/* exec tsc --noEmit
+   pnpm run typecheck
    ```
 6. **Commit** following the convention below
 7. **Open a pull request** against `main`
@@ -119,15 +119,15 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 | 🚀 | `release` | Release / version bump |
 | 💥 | `breaking` | Breaking change (use alongside another type) |
 
-**Scope** is the package name (e.g. `http`, `core`, `i18n`) or `repo` for monorepo-level changes.
+**Scope** is the package name (e.g. `components`, `core`, `i18n`) or `repo` for monorepo-level changes.
 
 **Examples:**
 
 ```
-✨ feat(http): add rate limit per route configuration
+✨ feat(components): add support for select menu defaults
 🐛 fix(core): resolve lifecycle hook ordering on shutdown
 📝 docs(repo): add contributing guide
-🔧 chore(http): update hono to v4.7
+🔧 chore(cli): update the TypeScript compiler
 ⚡️ perf(core): lazy-instantiate services on first use
 ```
 
