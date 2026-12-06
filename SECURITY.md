@@ -2,84 +2,58 @@
 
 ## Supported Versions
 
-Only the latest release receives security patches.
+The latest stable release of each maintained Spraxium package receives security fixes. The `latest` tag on npm identifies the current stable version. [Spraxium Core on npm](https://www.npmjs.com/package/@spraxium/core)
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.3.x   | ✅ |
-| 0.2.x   | ✅ |
-| 0.1.x   | ❌ |
-
-Supported releases require Node.js 22.23.2+ (Maintenance LTS), 24.19.0+ (LTS), or 26.7.0+ (Current), staying within the respective major release line.
-End-of-life Node.js releases, including the 20, 23, and 25 release lines, do not receive compatibility or security support.
+The `engines.node` field in each package manifest lists the supported Node.js versions. [Core package manifest](./packages/core/package.json)
 
 ## Reporting a Vulnerability
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+Send your report through GitHub's private vulnerability reporting form. [Report a vulnerability](https://github.com/spraxium/spraxium/security/advisories/new)
 
-If you discover a vulnerability, please report it responsibly by emailing:
+If you cannot access the form, email `hello@spraxium.com`. Keep vulnerability details private until disclosure is coordinated.
 
-**hello@spraxium.com**
+Include the following details when available.
 
-Include as much of the following information as possible to help us understand and reproduce the issue:
+- The affected Spraxium packages and versions, along with your Node.js version and operating system.
+- The conditions needed to reproduce the issue and a minimal reproduction with relevant logs or configuration.
+- The impact on the application, bot, or users.
 
-- Type of issue (e.g., injection, authentication bypass, privilege escalation, etc.)
-- Affected package(s) and version(s)
-- Full path of the source file(s) related to the issue
-- Step-by-step instructions to reproduce the issue
-- Proof-of-concept or exploit code (if available)
-- Potential impact and severity assessment
+Redact Discord tokens, webhook URLs, signing secrets, and personal data from any attachments.
 
 ## Response Timeline
 
-| Stage                        | Target Time   |
-| ---------------------------- | ------------- |
-| Initial acknowledgement      | 48 hours      |
-| Severity assessment          | 3 business days |
-| Fix or mitigation available  | 30 days (critical), 90 days (others) |
-| Public disclosure            | Coordinated with reporter |
+| Stage | Target |
+| --- | --- |
+| Initial acknowledgement | 48 hours |
+| Severity assessment | 3 business days |
+| Fix or mitigation | 30 days for critical issues, 90 days for other confirmed issues |
+| Public disclosure | Coordinated with the reporter |
 
-We follow responsible disclosure. We will notify you when the issue is resolved and coordinate with you before any public disclosure.
+We will notify you when a fix or mitigation is available and coordinate disclosure with you. Reporters are credited in the advisory or release notes unless they prefer to remain anonymous.
 
 ## Scope
 
-The following packages are in scope for security reports:
+This policy covers vulnerabilities in the maintained packages in this repository.
 
-- `@spraxium/core`
-- `@spraxium/http`
+- `@spraxium/cli`
 - `@spraxium/common`
+- `@spraxium/components`
+- `@spraxium/core`
 - `@spraxium/env`
 - `@spraxium/i18n`
+- `@spraxium/logger`
 - `@spraxium/schedule`
 - `@spraxium/signal`
 - `@spraxium/signal-client`
-- `@spraxium/components`
-- `@spraxium/logger`
 - `@spraxium/webhook`
-- `@spraxium/cli`
 
-**Out of scope:**
+The deprecated `@spraxium/http` package no longer receives updates. For vulnerabilities in the RPC packages, use their repository. [Spraxium RPC security](https://github.com/spraxium/rpc/security)
 
-- Issues in third-party dependencies (report those upstream)
-- Vulnerabilities in the `apps/sandbox` example application
-- Social engineering attacks
+Report vulnerabilities in third-party dependencies to their maintainers. If Spraxium's integration is affected, describe the impact in a Spraxium report. The sandbox app and social engineering are outside the scope of this policy.
 
-## Security Best Practices
+## Production Guidance
 
-When using Spraxium in production:
-
-- Always keep dependencies up to date (`pnpm update`)
-- Set `NODE_ENV=production` to disable debug features
-- Use the `@spraxium/env` package to validate all environment variables at startup
-- Avoid exposing internal HTTP routes without authentication guards
-- Review and restrict CORS origins via `@spraxium/http` configuration
-- Use API key guards or custom `HttpGuard` implementations to protect sensitive endpoints
-- Rotate secrets regularly and never commit `.env` files to version control
-
-## Credits
-
-We are grateful to the security researchers and community members who responsibly disclose vulnerabilities. Verified reporters will be acknowledged in the release notes (unless they prefer to remain anonymous).
-
----
-
-*This security policy is maintained by [Spacelaxy](https://github.com/spacelaxy).*
+- Run supported versions of Spraxium and Node.js, and keep your dependencies current.
+- Store Discord tokens, webhook URLs, and signing secrets in the deployment environment. Validate required values with `@spraxium/env` at startup and rotate exposed secrets.
+- Deploy with `NODE_ENV=production` and review the bot's debug and logging settings.
+- Grant your bot the Discord permissions it needs and review the permissions of the host process. Plugins run in that process, so install them from publishers you trust.
