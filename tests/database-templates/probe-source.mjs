@@ -49,6 +49,7 @@ export function databaseProbe(orm) {
 import assert from 'node:assert/strict';
 import { Module } from '@spraxium/common';
 import { ModuleLoader } from '@spraxium/core';
+import { EnvValidator } from '@spraxium/env';
 import { Client } from 'discord.js';
 import { AppEnv } from './app.env';
 import { AppModule } from './app.module';
@@ -58,9 +59,7 @@ ${imports}
 @Module({ imports: [AppModule], exports: [StorageService] })
 class TestModule {}
 
-const env = Object.assign(new AppEnv(), process.env, {
-  nodeEnv: process.env.NODE_ENV === 'production' ? 'production' : 'development',
-});
+const env = EnvValidator.validate(AppEnv, { silent: true });
 const client = new Client({ intents: [] });
 const modules = new ModuleLoader();
 modules.load(TestModule, client, new Map([[AppEnv, env]]));

@@ -96,7 +96,7 @@ it('drops a signal when the nonce store is unavailable and processes later signa
     },
   });
   const router = new SignalRouter();
-  router.register('items.update', { event: 'items.update', execute });
+  router.register('items.update', { event: 'items.update', schema: undefined, execute });
   const processor = new SignalProcessor(new SignalValidator(), router, cache);
 
   await processor.process(createMessage({ items: ['first'] }), config);

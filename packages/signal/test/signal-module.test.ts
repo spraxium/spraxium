@@ -15,14 +15,15 @@ let temporary: string;
 beforeAll(async () => {
   temporary = await realpath(tmpdir());
   directory = await mkdtemp(path.join(temporary, 'spraxium-signal-di-'));
+  await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
+  await symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'junction');
   await build({
     config: path.join(root, 'tsdown.config.ts'),
     cwd: root,
     outDir: directory,
-    silent: true,
+    clean: false,
+    logLevel: 'silent',
   });
-  await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
-  await symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'junction');
 }, 60000);
 
 afterAll(async () => {

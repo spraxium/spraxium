@@ -13,7 +13,6 @@ export default defineConfig({
       'packages/webhook',
       'packages/schedule',
       'packages/components',
-      'apps/sandbox',
     ],
   },
 });

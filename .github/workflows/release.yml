@@ -159,6 +159,18 @@ jobs:
                   .key as $peer | ($group | index($peer)) == null or
                     .value == $version or .value == ("^" + $version))
               ' >/dev/null
+
+            package="$(tar -xOf "$archive" package/package.json | jq -er '.name')"
+            case "$package" in
+              @spraxium/components|@spraxium/i18n|@spraxium/schedule|@spraxium/signal|@spraxium/webhook)
+                tar -xOf "$archive" package/dist/spraxium.plugin.json | jq -e \
+                  --arg id "$package" --arg version "$PREVIEW_VERSION" '
+                    .apiVersion == 1 and .id == $id and .version == $version and
+                    .compatibility == ("^" + $version) and
+                    (.schema | type) == "object" and (.defaults | type) == "object"
+                  ' >/dev/null
+                ;;
+            esac
           done
 
           consumer="$RUNNER_TEMP/spraxium-preview-consumer"

@@ -2,12 +2,10 @@ import path from 'node:path';
 import { confirm, input, select } from '@inquirer/prompts';
 import { ANSI, nativeLog } from '@spraxium/logger';
 import type { Command } from 'commander';
-import { type ParseEntry, parse as parseShellArgs } from 'shell-quote';
 import { MessageConstant, UnicodeConstant } from '../constants';
-
-const SAFE_POST_INSTALL_BINS = new Set(['npm', 'npx', 'pnpm', 'pnpx', 'yarn', 'bun']);
 import { BaseCommand } from '../core/base.command';
 import type { DbEntry, OrmEntry } from '../interfaces';
+import { DatabasePostInstallParser } from '../service/database-post-install.parser';
 import type { DatabaseTemplateService } from '../service/database-template.service';
 import type { FileSystem } from '../service/file-system.service';
 import type { ModuleRegistrar } from '../service/module-registrar.service';
@@ -20,6 +18,8 @@ import { resolvePackageManager } from '../utils/package-manager.util';
 import { buildRelativeImport } from '../utils/path.util';
 
 export class DatabaseCommand extends BaseCommand {
+  private readonly postInstall = new DatabasePostInstallParser();
+
   constructor(
     logger: CliLogger,
     private readonly detector: ProjectDetector,
@@ -147,19 +147,14 @@ export class DatabaseCommand extends BaseCommand {
       }
 
       for (const cmd of dbEntry.postInstall) {
-        const parsed = parseShellArgs(cmd);
-        const parts = parsed.filter((p: ParseEntry): p is string => typeof p === 'string');
-        const bin = parts[0];
-        const args = parts.slice(1);
-        if (!bin) continue;
-
-        if (!SAFE_POST_INSTALL_BINS.has(bin)) {
+        const command = this.postInstall.parse(cmd);
+        if (!command) {
           this.logger.warn(`Skipped unsafe post-install command: ${cmd}`);
           continue;
         }
 
         this.logger.step(`Running ${cmd}…`);
-        const cmdOk = await this.runner.inherit(bin, args, { cwd: process.cwd() });
+        const cmdOk = await this.runner.inherit(command.bin, command.args, { cwd: process.cwd() });
         this.logger.result(cmdOk, cmdOk ? cmd : `${cmd} failed`);
       }
     }

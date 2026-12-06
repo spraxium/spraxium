@@ -1,0 +1,17 @@
+{
+  "name": "spraxium-orm-validation-windows",
+  "private": true,
+  "type": "module",
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  },
+  "dependencies": {
+    "@embedded-postgres/windows-x64": "18.4.0-beta.17",
+    "mongodb-memory-server-core": "11.4.0"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64": true
+  }
+}

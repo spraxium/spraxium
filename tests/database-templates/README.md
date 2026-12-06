@@ -29,11 +29,12 @@ docker compose -p spraxium-orm-validation down -v
 
 Use disposable servers: the runner creates a separate database for each combination and leaves the databases there for inspection until the containers are removed. The credentials in the example belong only to these local test containers.
 
-Without Docker, `portable-windows.mjs` starts PostgreSQL and MongoDB from the test dependencies and an official MySQL Windows ZIP supplied through `ORM_MYSQL_BASEDIR`. It does not install Windows services. For example, in PowerShell:
+On Windows x64, the portable runner starts PostgreSQL and MongoDB from a separate set of dependencies. It uses the official MySQL Windows ZIP from `ORM_MYSQL_BASEDIR`. Run these commands from this directory after installing the main test dependencies.
 
 ```powershell
+npm ci --prefix windows
 $env:ORM_MYSQL_BASEDIR = 'C:/tools/mysql-8.4.13-winx64'
-node portable-windows.mjs
+node windows/portable-windows.mjs
 ```
 
 For a smaller run, set `ORM_FILTER=sqlite`, `ORM_FILTER=prisma` or `ORM_FILTER=prisma/mysql`. Missing server URLs are reported as skipped runtime checks and cause the suite to fail. Generated projects and server logs stay in `.generated/`; `results.json` records the last run. Neither is committed.

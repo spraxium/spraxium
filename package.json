@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "pnpm -r --filter=\"./packages/*\" run build",
-    "dev": "pnpm -r --parallel --filter=\"./packages/*\" run dev",
+    "dev": "pnpm --filter @spraxium/core... run build && pnpm -r --parallel --filter=\"./packages/*\" run dev --no-clean",
     "test": "vitest run",
     "lint": "biome check .",
     "format": "biome format . --write",
@@ -15,7 +15,7 @@
     "version": "changeset version",
     "release": "pnpm run build && changeset publish",
     "prepare": "husky",
-    "typecheck": "pnpm -r --filter=\"./packages/*\" exec tsc --noEmit"
+    "typecheck": "pnpm -r --filter=\"./packages/*\" exec tsc --noEmit && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

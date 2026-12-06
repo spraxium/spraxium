@@ -25,12 +25,12 @@ Please read and follow our [Code of Conduct](./CODE_OF_CONDUCT.md). We expect al
 **Prerequisites:**
 
 - Node.js 22.23.4+, 24.22.1+, or 26.12.1+ within the respective major release line
-- [pnpm](https://pnpm.io/) 11.25.0, as pinned in `package.json`
+- pnpm 12.23.0, as pinned in `package.json`. [pnpm](https://pnpm.io/)
 
 **Setup:**
 
 ```bash
-git clone https://github.com/spacelaxy/spraxium.git
+git clone https://github.com/spraxium/spraxium.git
 cd spraxium
 pnpm install
 ```
@@ -46,6 +46,12 @@ pnpm build
 ```bash
 pnpm test
 ```
+
+Run `pnpm run typecheck` after the build to check both package source and test files. To build an individual plugin and its workspace dependencies, use `pnpm --filter @spraxium/components... run build`.
+
+### Database templates
+
+The integration suite generates every database template, runs the migrations, and checks CRUD in development and production. It has a separate npm lockfile for its test drivers. Build the framework and follow the suite's setup for Docker or Windows. [Database template tests](tests/database-templates/README.md)
 
 ---
 

@@ -1,14 +1,3 @@
-import { defineConfig } from 'tsdown';
+import { definePluginBuild } from '../../tooling/plugin-build/plugin-build.config.ts';
 
-export default defineConfig({
-  entry: ['src/index.ts', 'src/i18n.plugin.ts'],
-
-  format: ['esm'],
-  fixedExtension: false,
-
-  dts: true,
-
-  clean: true,
-  sourcemap: true,
-  hash: false,
-});
+export default definePluginBuild(import.meta.dirname, 'src/i18n.plugin.ts');

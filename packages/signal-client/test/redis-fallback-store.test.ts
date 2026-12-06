@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RedisFallbackStore } from '../src/fallback/redis.store';
 
 /**
- * Minimal in-memory stand-in for a subset of node-redis's v4 client. Implements
- * only what RedisFallbackStore touches, plus an assertion that `keys()` is never
- * called (regression guard for Phase 1.4).
+ * In-memory Redis fixture that fails if the store uses `keys()` instead of `scan()`.
  */
 function createFakeRedis() {
   const store = new Map<string, string>();

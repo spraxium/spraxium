@@ -10,7 +10,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { createConnection } from 'mysql2/promise';
 import { Client } from 'pg';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(here, '.generated', `servers-${Date.now()}`);
 const mysqlBase = process.env.ORM_MYSQL_BASEDIR;
 if (!mysqlBase) throw new Error('Set ORM_MYSQL_BASEDIR to the extracted official MySQL Windows ZIP');

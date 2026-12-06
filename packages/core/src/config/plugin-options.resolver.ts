@@ -14,7 +14,7 @@ export class PluginOptionsResolver {
     });
   }
 
-  resolve(definition: PluginDefinition, configured: unknown): Readonly<object> {
+  resolve(definition: Pick<PluginDefinition, 'defaults' | 'schema'>, configured: unknown): Readonly<object> {
     if (!PluginOptionsResolver.isRecord(configured)) throw new Error('Expected an options object.');
 
     const options = this.merge(definition.defaults ?? {}, configured);
