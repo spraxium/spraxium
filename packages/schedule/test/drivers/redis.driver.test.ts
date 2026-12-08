@@ -131,9 +131,13 @@ describe('RedisScheduleDriver', () => {
   it('rejects invalid TTL values and empty Redis prefixes', async () => {
     const { driver } = createDriver();
     await driver.init();
-    for (const ttl of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 0.5])
+    for (const ttl of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 0.5, 2_147_483_648]) {
       await expect(driver.acquireLock('job', ttl)).rejects.toThrow();
+      await expect(driver.renewLock('job', ttl)).rejects.toThrow();
+    }
     expect(() => new RedisScheduleDriver({ keyPrefix: '' })).toThrow();
+    expect(() => new RedisScheduleDriver({ port: 0 })).toThrow();
+    expect(() => new RedisScheduleDriver({ connectTimeout: 2_147_483_648 })).toThrow();
     await driver.destroy();
   });
 
@@ -174,6 +178,64 @@ describe('RedisScheduleDriver', () => {
     expect(await oldAcquisition).toBe(false);
     await driver.releaseLock('job');
     expect(newClient.eval).toHaveBeenCalledWith(expect.any(String), 1, 'spraxium:schedule:lock:job', token);
+    expect(oldClient.eval).toHaveBeenCalledWith(
+      expect.stringContaining("redis.call('del'"),
+      1,
+      'spraxium:schedule:lock:job',
+      oldClient.set.mock.calls[0][1],
+    );
     await driver.destroy();
+  });
+
+  it('allows a fresh init after destroy while a previous init is still in flight', async () => {
+    const firstClient = createClient();
+    const secondClient = createClient();
+    let finishFirstConnect: () => void = () => {};
+    firstClient.connect.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishFirstConnect = resolve;
+        }),
+    );
+
+    const factory = new RedisClientFactory();
+    vi.spyOn(factory, 'create').mockResolvedValueOnce(firstClient).mockResolvedValueOnce(secondClient);
+    const driver = new RedisScheduleDriver({}, factory);
+
+    const firstInit = driver.init();
+    await Promise.resolve();
+    await driver.destroy();
+
+    const secondInit = driver.init();
+    await secondInit;
+
+    finishFirstConnect();
+    await expect(firstInit).rejects.toThrow('destroyed during initialization');
+
+    expect(await driver.acquireLock('job', 100)).toBe(true);
+    expect(secondClient.set).toHaveBeenCalledTimes(1);
+    await driver.destroy();
+  });
+
+  it('swallows cleanup errors when releasing an orphaned lock after destroy', async () => {
+    const client = createClient();
+    let finishSet: (value: string) => void = () => {};
+    client.set.mockImplementation(
+      () =>
+        new Promise<string>((resolve) => {
+          finishSet = resolve;
+        }),
+    );
+    client.eval.mockRejectedValue(new Error('stream closed'));
+
+    const { driver } = createDriver(client);
+    await driver.init();
+
+    const pending = driver.acquireLock('job', 100);
+    await driver.destroy();
+    finishSet('OK');
+
+    expect(await pending).toBe(false);
+    expect(client.eval).toHaveBeenCalledTimes(1);
   });
 });

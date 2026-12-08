@@ -2,12 +2,16 @@ import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+
 import { defineConfig, type UserConfigFn } from 'tsdown';
 
-const execute = promisify(execFile);
-const writer = fileURLToPath(new URL('./write-plugin-manifest.entry.ts', import.meta.url));
-const corePackage = fileURLToPath(new URL('../../packages/core/package.json', import.meta.url));
+const execFileAsync = promisify(execFile);
 
+const MANIFEST_WRITER_ENTRY = fileURLToPath(new URL('./write-plugin-manifest.entry.ts', import.meta.url));
+const CORE_PACKAGE_MANIFEST = fileURLToPath(new URL('../../packages/core/package.json', import.meta.url));
+const WATCH_RETRY_DELAYS_MS = [100, 200, 400] as const;
+
+/** Creates the shared tsdown build configuration for official Spraxium plugin packages. */
 export function definePluginBuild(directory: string, entry: string): UserConfigFn {
   return defineConfig(({ watch }) => {
     let previousWrite = Promise.resolve();
@@ -15,21 +19,18 @@ export function definePluginBuild(directory: string, entry: string): UserConfigF
     return {
       cwd: directory,
       entry: ['src/index.ts', entry],
-
       format: ['esm'],
       fixedExtension: false,
-
       dts: true,
-
       clean: !watch,
       sourcemap: true,
       hash: false,
 
       hooks: {
         'build:done'({ options: { outDir } }) {
-          const write = previousWrite.then(() => writeManifest(directory, outDir, Boolean(watch)));
-          // Report this write's error to tsdown and still run the next write.
+          const write = previousWrite.then(() => writePluginManifest(directory, outDir, Boolean(watch)));
           previousWrite = write.catch(() => {});
+
           return write;
         },
       },
@@ -37,14 +38,13 @@ export function definePluginBuild(directory: string, entry: string): UserConfigF
   });
 }
 
-async function writeManifest(directory: string, outDir: string, watch: boolean): Promise<void> {
-  const args = [writer, directory, corePackage, outDir];
+async function writePluginManifest(directory: string, outDir: string, watch: boolean): Promise<void> {
+  const args = [MANIFEST_WRITER_ENTRY, directory, CORE_PACKAGE_MANIFEST, outDir];
 
   if (watch) {
-    // The compiled dependencies can briefly be unavailable while their own watchers write to dist.
-    for (const retryDelay of [100, 200, 400]) {
+    for (const retryDelay of WATCH_RETRY_DELAYS_MS) {
       try {
-        await execute(process.execPath, args);
+        await execFileAsync(process.execPath, args);
         return;
       } catch {
         await delay(retryDelay);
@@ -52,5 +52,5 @@ async function writeManifest(directory: string, outDir: string, watch: boolean):
     }
   }
 
-  await execute(process.execPath, args);
+  await execFileAsync(process.execPath, args);
 }

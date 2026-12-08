@@ -5,16 +5,11 @@ import type { AfterOnlineJobMetadata } from '../../src/interfaces/after-online-j
 import type { CronJobMetadata } from '../../src/interfaces/cron-job-metadata.interface';
 import type { IntervalJobMetadata } from '../../src/interfaces/interval-job-metadata.interface';
 import type { JobEntry } from '../../src/interfaces/job-entry.interface';
+import type { RunOnceJobMetadata } from '../../src/interfaces/run-once-job-metadata.interface';
 import type { TimeoutJobMetadata } from '../../src/interfaces/timeout-job-metadata.interface';
 import { JobScanner } from '../../src/runtime/job.scanner';
 
 vi.mock('@spraxium/core', () => ({
-  Logger: vi.fn().mockImplementation(() => ({
-    debug: vi.fn(),
-    warn: vi.fn(),
-    info: vi.fn(),
-    error: vi.fn(),
-  })),
   ConfigurationException: class ConfigurationException extends Error {
     constructor({ reason }: { key: string; reason: string }) {
       super(reason);
@@ -94,6 +89,27 @@ describe('JobScanner', () => {
 
       expect(jobs.get('disabled-job')?.disabled).toBe(true);
     });
+
+    it('propagates the local flag from metadata', () => {
+      const proto = { localTick: () => {}, sharedTick: () => {} };
+      Reflect.defineMetadata(
+        SCHEDULE_METADATA_KEYS.CRON,
+        { expression: '* * * * *', name: 'local-job', local: true } satisfies CronJobMetadata,
+        proto,
+        'localTick',
+      );
+      Reflect.defineMetadata(
+        SCHEDULE_METADATA_KEYS.CRON,
+        { expression: '* * * * *', name: 'shared-job' } satisfies CronJobMetadata,
+        proto,
+        'sharedTick',
+      );
+
+      scanner.scan(makeInstance(proto));
+
+      expect(jobs.get('local-job')?.local).toBe(true);
+      expect(jobs.get('shared-job')?.local).toBe(false);
+    });
   });
 
   describe('interval job registration', () => {
@@ -148,6 +164,64 @@ describe('JobScanner', () => {
 
       const entry = jobs.get('post-boot');
       expect(entry?.type).toBe('after-online');
+    });
+  });
+
+  describe('run-once job registration', () => {
+    it('registers a run-once job with a defensive date clone', () => {
+      const targetDate = new Date('2027-01-01T00:00:00Z');
+      const proto = { launch: () => {} };
+      const meta: RunOnceJobMetadata = { date: targetDate, name: 'launch-once', local: true };
+      Reflect.defineMetadata(SCHEDULE_METADATA_KEYS.RUN_ONCE, meta, proto, 'launch');
+
+      scanner.scan(makeInstance(proto));
+
+      const entry = jobs.get('launch-once');
+      expect(entry?.type).toBe('run-once');
+      expect(entry?.runAt).toEqual(targetDate);
+      expect(entry?.runAt).not.toBe(targetDate);
+      expect(entry?.local).toBe(true);
+    });
+  });
+
+  describe('symbol method disambiguation', () => {
+    it('disambiguates distinct symbols with identical descriptions on the same instance', () => {
+      const first = Symbol('tick');
+      const second = Symbol('tick');
+      const proto = {
+        [first]: () => {},
+        [second]: () => {},
+      };
+      Reflect.defineMetadata(
+        SCHEDULE_METADATA_KEYS.INTERVAL,
+        { ms: 1_000 } satisfies IntervalJobMetadata,
+        proto,
+        first,
+      );
+      Reflect.defineMetadata(
+        SCHEDULE_METADATA_KEYS.INTERVAL,
+        { ms: 2_000 } satisfies IntervalJobMetadata,
+        proto,
+        second,
+      );
+
+      scanner.scan(makeInstance(proto));
+
+      expect([...jobs.keys()]).toEqual(['interval-Object.Symbol(tick)', 'interval-Object.Symbol(tick)#2']);
+    });
+
+    it('still rejects duplicate auto-generated symbol names across separate instances', () => {
+      const sym = Symbol('tick');
+      const proto = { [sym]: () => {} };
+      Reflect.defineMetadata(
+        SCHEDULE_METADATA_KEYS.INTERVAL,
+        { ms: 1_000 } satisfies IntervalJobMetadata,
+        proto,
+        sym,
+      );
+
+      scanner.scan(makeInstance(proto));
+      expect(() => scanner.scan(makeInstance(proto))).toThrow();
     });
   });
 

@@ -7,6 +7,6 @@ export class {{pascalName}}Button {}
 @ButtonHandler({{pascalName}}Button)
 export class {{pascalName}}ButtonHandler {
   async handle(interaction: ButtonInteraction): Promise<void> {
-    await interaction.reply({ content: 'Button clicked!', ephemeral: true });
+    await interaction.reply({ content: 'Button clicked!', flags: 'Ephemeral' });
   }
 }

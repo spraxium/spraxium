@@ -2,22 +2,27 @@
   "name": "@spraxium/signal",
   "version": "0.11.0",
   "private": false,
-  "description": "Async unidirectional event signal system dispatched through Discord webhooks with schema validation",
+  "description": "Signed one-way event signals for Spraxium bots delivered over Discord webhooks with Zod schema validation and replay protection",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
+    "spraxium",
     "discord",
     "discord.js",
     "discord-bot",
-    "spraxium",
     "typescript",
-    "decorators",
     "signals",
+    "webhooks",
     "event-bus",
     "pub-sub",
-    "webhook",
-    "async-events",
-    "schema-validation",
-    "bot-framework",
-    "unidirectional"
+    "zod",
+    "decorators"
   ],
   "type": "module",
   "engines": {
@@ -71,7 +76,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/signal"
   }
 }

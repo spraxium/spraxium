@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+
+import { getCallSites } from 'node:util';
+
 import { METADATA_KEYS } from '../constants/metadata-keys.constant';
 import type { ContextMenuCommandConfig } from '../interfaces/context-menu-command-config.interface';
 
@@ -23,7 +26,9 @@ import type { ContextMenuCommandConfig } from '../interfaces/context-menu-comman
  * export class QuoteCommand {}
  */
 export function ContextMenuCommand(config: ContextMenuCommandConfig): ClassDecorator {
+  const source = getCallSites(2, { sourceMap: true })[1]?.scriptName;
   return (target) => {
+    if (source) Reflect.defineMetadata(METADATA_KEYS.CONTEXT_MENU_COMMAND_SOURCE, source, target);
     Reflect.defineMetadata(METADATA_KEYS.CONTEXT_MENU_COMMAND, config, target);
     Reflect.defineMetadata(METADATA_KEYS.INJECTABLE, true, target);
   };

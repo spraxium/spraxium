@@ -2,7 +2,7 @@ import type { Constructor } from '@spraxium/common';
 import type { Client, RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
 
 import type { SlashPublishingConfig } from './interfaces/slash-publishing-config.interface';
-import type { ResolvedSlashEntry } from './interfaces';
+import type { ResolvedSlashCommand, ResolvedSlashEntry } from './interfaces';
 import { SlashBinder } from './slash.binder';
 import { SlashRegistrar } from './slash.registrar';
 import { SlashRegistry } from './slash.registry';
@@ -25,8 +25,12 @@ export class SlashDispatcher {
     this.registry.registerAutocompleteHandler(ctor, instance);
   }
 
-  public configurePublishing(config?: SlashPublishingConfig): void {
-    this.registry.configurePublishing(config);
+  public configurePublishing(config?: SlashPublishingConfig, knownCommands?: ReadonlySet<Constructor>): void {
+    this.registry.configurePublishing(config, knownCommands);
+  }
+
+  public allCommands(): ReadonlyMap<Constructor, ResolvedSlashCommand> {
+    return this.registry.allCommands();
   }
 
   public bind(client: Client): void {
@@ -39,8 +43,16 @@ export class SlashDispatcher {
     force = false,
     extraPayloads: Array<RESTPostAPIApplicationCommandsJSONBody> = [],
     extraGuildPayloads: Map<string, Array<RESTPostAPIApplicationCommandsJSONBody>> = new Map(),
+    includeGlobalDestination = false,
   ): Promise<void> {
-    await this.registrar.register(token, clientId, force, extraPayloads, extraGuildPayloads);
+    await this.registrar.register(
+      token,
+      clientId,
+      force,
+      extraPayloads,
+      extraGuildPayloads,
+      includeGlobalDestination,
+    );
   }
 
   public buildPayloads(): ReturnType<SlashRegistrar['buildPayloads']> {

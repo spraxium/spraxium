@@ -10,7 +10,7 @@ export class ShareProfileButtonHandler {
 
   async handle(@Ctx() interaction: ButtonInteraction): Promise<void> {
     const locale = await this.i18n.getUserLocale(interaction.user.id);
-    const content = this.i18n.t(locale, 'commands.profile.description');
+    const content = this.i18n.t('commands.profile.description', locale);
 
     await interaction.reply({
       content: `🌐 **${interaction.user.username}** locale: \`${locale}\`\n${content}`,

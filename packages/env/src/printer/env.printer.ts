@@ -1,13 +1,39 @@
-﻿import { ANSI, TableBuilder, nativeError, nativeLog } from '@spraxium/logger';
+import { ANSI, TableBuilder, nativeError, nativeLog } from '@spraxium/logger';
 import { ICONS } from '../constants/icons.constant';
 import { MESSAGES } from '../constants/messages.constant';
-import type { EnvDiffEntry, FieldValidationResult } from '../interfaces';
-import type { EnvFieldError } from '../validator/validation.error';
+import type { EnvDiffEntry } from '../interfaces/env-diff-entry.interface';
+import type { FieldValidationResult } from '../interfaces/field-validation-result.interface';
+import type { EnvFieldError } from '../validator/env-field.error';
+import { TerminalValueFormatter } from './terminal-value.formatter';
 
 export class EnvPrinter {
-  static printSuccess(results: Array<FieldValidationResult>): void {
+  constructor(
+    private readonly formatter: TerminalValueFormatter = new TerminalValueFormatter(),
+    private readonly env: NodeJS.ProcessEnv = process.env,
+  ) {}
+
+  static printSuccess(results: ReadonlyArray<FieldValidationResult>): void {
+    new EnvPrinter().printSuccess(results);
+  }
+
+  static printFailureAndExit(errors: ReadonlyArray<EnvFieldError>): never {
+    return new EnvPrinter().printFailureAndExit(errors);
+  }
+
+  static printReloadError(errors: ReadonlyArray<EnvFieldError>): void {
+    new EnvPrinter().printReloadError(errors);
+  }
+
+  static printReloadDiff(
+    prevResults: ReadonlyArray<FieldValidationResult>,
+    nextResults: ReadonlyArray<FieldValidationResult>,
+  ): void {
+    new EnvPrinter().printReloadDiff(prevResults, nextResults);
+  }
+
+  printSuccess(results: ReadonlyArray<FieldValidationResult>): void {
     if (results.length === 0) return;
-    if (process.env.SHARDS !== undefined) return;
+    if (this.env.SHARDS !== undefined) return;
 
     const table = TableBuilder.create([
       ANSI.bold(ANSI.cyan(MESSAGES.TABLE_VARIABLE)),
@@ -18,7 +44,9 @@ export class EnvPrinter {
     for (const { meta, parsed, source } of results) {
       let val: string;
       if (source !== 'absent') {
-        val = meta.secret ? ANSI.gray(ICONS.SECRET_MASK) : ANSI.green(String(parsed).slice(0, 40));
+        val = meta.secret
+          ? ANSI.gray(ICONS.SECRET_MASK)
+          : ANSI.green(this.formatter.formatForDisplay(parsed));
       } else {
         val = ANSI.gray(MESSAGES.ABSENT_OPTIONAL);
       }
@@ -34,42 +62,52 @@ export class EnvPrinter {
     nativeLog('');
   }
 
-  static printFailureAndExit(errors: Array<EnvFieldError>): never {
-    nativeLog('');
+  printFailureAndExit(errors: ReadonlyArray<EnvFieldError>): never {
+    nativeError('');
     nativeError(ANSI.red(ANSI.bold(` ${ICONS.ERROR}  ${MESSAGES.VALIDATION_FAILED}`)));
     nativeError('');
-    EnvPrinter.printErrorList(errors);
+    this.printErrorList(errors);
     nativeError('');
     process.exit(1);
   }
 
-  static printReloadError(errors: Array<EnvFieldError>): void {
+  printReloadError(errors: ReadonlyArray<EnvFieldError>): void {
     nativeError('');
     nativeError(ANSI.red(ANSI.bold(` ${ICONS.ERROR}  ${MESSAGES.RELOAD_FAILED}`)));
     nativeError('');
-    EnvPrinter.printErrorList(errors);
+    this.printErrorList(errors);
     nativeError('');
   }
 
-  static printReloadDiff(
-    prevResults: Array<FieldValidationResult>,
-    nextResults: Array<FieldValidationResult>,
+  printReloadDiff(
+    prevResults: ReadonlyArray<FieldValidationResult>,
+    nextResults: ReadonlyArray<FieldValidationResult>,
   ): void {
+    if (this.env.SHARDS !== undefined) return;
+
     const prevByKey = new Map<string, FieldValidationResult>();
-    for (const r of prevResults) prevByKey.set(r.meta.envKey, r);
+    for (const result of prevResults) {
+      prevByKey.set(result.meta.propertyKey || result.meta.envKey, result);
+    }
 
     const changed: Array<EnvDiffEntry> = [];
     for (const next of nextResults) {
-      const prev = prevByKey.get(next.meta.envKey);
+      const prev = prevByKey.get(next.meta.propertyKey || next.meta.envKey);
       const isSecret = next.meta.secret;
-      const prevVal = String(prev?.parsed ?? '');
-      const nextVal = String(next.parsed ?? '');
-      if (prevVal === nextVal) continue;
+      const prevAbsent = !prev || prev.source === 'absent' || prev.parsed === undefined;
+      const nextAbsent = next.source === 'absent' || next.parsed === undefined;
+      const prevSerialized = prevAbsent ? '' : this.formatter.serialize(prev.parsed);
+      const nextSerialized = nextAbsent ? '' : this.formatter.serialize(next.parsed);
+
+      if (prevAbsent === nextAbsent && prevSerialized === nextSerialized) continue;
+
+      const fromLabel = prevAbsent ? MESSAGES.ABSENT : this.formatter.formatForDisplay(prev.parsed);
+      const toLabel = nextAbsent ? MESSAGES.ABSENT : this.formatter.formatForDisplay(next.parsed);
 
       changed.push({
         key: next.meta.envKey,
-        from: isSecret ? ICONS.SECRET_MASK : ANSI.dim(prevVal || MESSAGES.ABSENT),
-        to: isSecret ? ICONS.SECRET_MASK : ANSI.green(nextVal || MESSAGES.ABSENT),
+        from: isSecret ? ANSI.gray(ICONS.SECRET_MASK) : ANSI.dim(fromLabel),
+        to: isSecret ? ANSI.gray(ICONS.SECRET_MASK) : ANSI.green(toLabel),
         src: ANSI.dim(next.source),
       });
     }
@@ -94,18 +132,20 @@ export class EnvPrinter {
     nativeLog('');
   }
 
-  private static printErrorList(errors: Array<EnvFieldError>): void {
+  private printErrorList(errors: ReadonlyArray<EnvFieldError>): void {
     for (const err of errors) {
-      const label = EnvPrinter.reasonLabel(err.reason);
-      const detail = err.message ? `  ${ANSI.dim(err.message)}` : '';
-      const received = err.received
-        ? `  ${ANSI.dim(`${MESSAGES.LABEL_RECEIVED}`)} ${err.secret ? ICONS.SECRET_MASK : ANSI.yellow(err.received)}`
-        : '';
+      const label = this.reasonLabel(err.reason);
+      const detail = err.message ? `  ${ANSI.dim(this.formatter.sanitize(err.message))}` : '';
+      const receivedValue = err.secret
+        ? ANSI.gray(ICONS.SECRET_MASK)
+        : ANSI.yellow(this.formatter.formatForDisplay(err.received));
+      const received =
+        err.received !== undefined ? `  ${ANSI.dim(MESSAGES.LABEL_RECEIVED)} ${receivedValue}` : '';
       nativeError(` ${ANSI.red(ICONS.BULLET)} ${ANSI.cyan(err.key)}  ${label}${received}${detail}`);
     }
   }
 
-  private static reasonLabel(reason: EnvFieldError['reason']): string {
+  private reasonLabel(reason: EnvFieldError['reason']): string {
     switch (reason) {
       case 'missing':
         return ANSI.red(MESSAGES.REASON_MISSING);

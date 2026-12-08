@@ -2,21 +2,26 @@
   "name": "@spraxium/env",
   "version": "0.11.0",
   "private": false,
-  "description": "Typed environment variable validation with class decorators and clear startup errors",
+  "description": "Type-safe environment variable loading and startup validation using TypeScript decorators with Discord-specific validators",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
-    "discord",
-    "discord-bot",
     "spraxium",
-    "typescript",
-    "decorators",
+    "dotenv",
     "environment-variables",
     "env-validation",
-    "dotenv",
-    "configuration",
-    "class-validator",
-    "bot-framework",
+    "config",
+    "typescript",
+    "decorators",
     "startup-validation",
-    "type-safe-env"
+    "discord",
+    "discord-bot"
   ],
   "type": "module",
   "engines": {
@@ -49,7 +54,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/env"
   }
 }

@@ -12,4 +12,12 @@ export {
   type BuildLocalizedModalOptions,
 } from './modal.localized';
 export { buildLocalizedEmbed, type BuildLocalizedEmbedOptions } from './embed.localized';
-export { buildLocalizedV2, type BuildLocalizedV2Options } from './v2.localized';
+export {
+  buildLocalizedV2,
+  type BuildLocalizedV2Options,
+  type LocalizedV2Service,
+} from './v2.localized';
+export type {
+  ComponentConstructor,
+  ComponentsTargetConstructor,
+} from './types/component-constructor.type';

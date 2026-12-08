@@ -1,101 +1,76 @@
-﻿import { MESSAGES } from '../../constants/messages.constant';
 import { MetadataHelper } from '../../utils/metadata.util';
+import { BuiltInValidationRule } from '../../validator/built-in-validation.rule';
+import { DiscordValueValidator } from './discord-value.validator';
 
-/** Validates that the environment variable is a valid Discord bot token. */
+const validator = new DiscordValueValidator();
+
+/** Validates that the environment variable is a valid Discord bot token (package heuristic). */
 export function IsDiscordToken(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsDiscordToken',
-      type: 'discord-token',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        const segments = value.split('.');
-        if (segments.length !== 3) {
-          return MESSAGES.EXPECTED_DISCORD_TOKEN_SEGMENTS(segments.length);
-        }
-        const base64urlRe = /^[A-Za-z0-9_-]+$/;
-        if (!segments.every((s) => s.length > 0 && base64urlRe.test(s))) {
-          return MESSAGES.DISCORD_TOKEN_INVALID_CHARS;
-        }
-        if (value.length < 59 || value.length > 100) {
-          return MESSAGES.DISCORD_TOKEN_LENGTH(value.length);
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsDiscordToken',
+        type: 'discord-token',
+        validate: (value) => validator.validateToken(value),
+      }),
+    );
   };
 }
 
-/** Validates that the environment variable is a valid Discord snowflake ID (17-19 digits). */
+/** Validates that the environment variable is a valid Discord snowflake ID (uint64, 17-20 digits). */
 export function IsDiscordId(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsDiscordId',
-      type: 'discord-id',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (!/^\d{17,19}$/.test(value)) {
-          return MESSAGES.EXPECTED_DISCORD_ID(value);
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsDiscordId',
+        type: 'discord-id',
+        validate: (value, context) => validator.validateSnowflake(value, context?.secret),
+      }),
+    );
   };
 }
 
 /**
  * Validates that the environment variable is a valid Discord webhook URL.
  *
- * Accepted hosts: `discord.com`, `canary.discord.com`, `ptb.discord.com`.
- * The URL must follow the pattern `/api/webhooks/{id}/{token}`.
+ * Accepted hosts: `discord.com`, `canary.discord.com`, `ptb.discord.com`, `discordapp.com`.
+ * The URL must follow `/api/webhooks/{id}/{token}` (optional API version segment and query string),
+ * with a valid uint64 snowflake `{id}`.
  *
  * **Mark this field as `secret`** — webhook URLs contain an embedded token.
  */
 export function IsDiscordWebhookUrl(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsDiscordWebhookUrl',
-      type: 'discord-webhook-url',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        const webhookRe =
-          /^https:\/\/(discord\.com|canary\.discord\.com|ptb\.discord\.com)\/api\/webhooks\/\d{17,19}\/[A-Za-z0-9_-]+$/;
-        if (!webhookRe.test(value)) {
-          return MESSAGES.EXPECTED_DISCORD_WEBHOOK_URL(value);
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsDiscordWebhookUrl',
+        type: 'discord-webhook-url',
+        validate: (value, context) => validator.validateWebhookUrl(value, context?.secret),
+      }),
+    );
   };
 }
 
 /**
- * Validates that the environment variable is a valid Discord OAuth2 client secret.
+ * Validates that the environment variable looks like a Discord OAuth2 client secret.
  *
- * Accepts non-empty opaque strings of 24–64 URL-safe characters (no whitespace).
+ * Applies a package heuristic accepting non-empty opaque strings of 24–64 characters without whitespace.
  *
  * **Always mark this field as `secret`.**
  */
 export function IsDiscordClientSecret(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsDiscordClientSecret',
-      type: 'discord-client-secret',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (value.length < 24 || value.length > 64) {
-          return MESSAGES.DISCORD_CLIENT_SECRET_LENGTH(value.length);
-        }
-        if (/\s/.test(value)) {
-          return MESSAGES.DISCORD_CLIENT_SECRET_WHITESPACE;
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsDiscordClientSecret',
+        type: 'discord-client-secret',
+        validate: (value) => validator.validateClientSecret(value),
+      }),
+    );
   };
 }
 
@@ -108,16 +83,12 @@ export function IsDiscordClientSecret(): PropertyDecorator {
 export function IsDiscordPermissions(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsDiscordPermissions',
-      type: 'discord-permissions',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (!/^\d+$/.test(value)) {
-          return MESSAGES.EXPECTED_DISCORD_PERMISSIONS(value);
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsDiscordPermissions',
+        type: 'discord-permissions',
+        validate: (value, context) => validator.validatePermissions(value, context?.secret),
+      }),
+    );
   };
 }

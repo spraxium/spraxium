@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { COMPONENT_METADATA_KEYS, ModalRenderer, ModalSchemaBuilder } from '@spraxium/components';
 import type {
   ModalChoiceI18nKeys,
   ModalChoiceItem,
@@ -8,19 +7,20 @@ import type {
   ModalI18nKeys,
 } from '@spraxium/components';
 import type { ModalBuilder } from 'discord.js';
+import { ComponentsRuntime } from './components-runtime';
+import type { ComponentConstructor, ComponentsTargetConstructor } from './types/component-constructor.type';
 import { resolveChoices, resolveKey } from './utils';
-
-// biome-ignore lint/suspicious/noExplicitAny: generic class constructor
-type AnyConstructor = new (...args: Array<any>) => object;
 
 /**
  * Resolves modal i18n keys for the given locale.
+ * Omits `title` when the key does not resolve so spreading onto metadata preserves fallbacks.
  *
  * @example
  * const overrides = resolveModalI18n({ title: 'modals.feedback.title' }, 'pt-BR');
  */
 export function resolveModalI18n(keys: ModalI18nKeys, locale: string): { title?: string } {
-  return { title: resolveKey(keys.title, locale) };
+  const title = resolveKey(keys.title, locale);
+  return title !== undefined ? { title } : {};
 }
 
 /**
@@ -61,15 +61,51 @@ export function resolveModalFieldI18n<T extends ModalFieldDef>(field: T, locale:
 
 export interface BuildLocalizedModalOptions {
   /** Class decorated with `@ModalComponent`. */
-  modalClass: AnyConstructor;
+  modalClass: ComponentConstructor;
   /** Discord locale string, e.g. `'pt-BR'`. */
   locale: string;
   /** Runtime data forwarded to `@ModalDynamic` / `@ModalWhen` field factories. */
-  // biome-ignore lint/suspicious/noExplicitAny: modal data shape is user-defined
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   /** Pre-filled field values from `ModalFieldCache` (populated on validation failure). */
   cachedValues?: Record<string, string>;
 }
+
+/** Builds localized Discord modals from `@ModalComponent` schema classes. */
+class LocalizedModalBuilder {
+  build(options: BuildLocalizedModalOptions): ModalBuilder {
+    const { COMPONENT_METADATA_KEYS, ModalRenderer, ModalSchemaBuilder } = ComponentsRuntime.require();
+    const { modalClass: ModalClass, locale, data, cachedValues } = options;
+
+    const schema = new ModalSchemaBuilder().build(
+      ModalClass as unknown as ComponentsTargetConstructor,
+      data,
+      cachedValues,
+    );
+
+    const componentMeta = Reflect.getMetadata(COMPONENT_METADATA_KEYS.MODAL_COMPONENT, ModalClass) as
+      | { title: string; i18n?: ModalI18nKeys }
+      | undefined;
+
+    const titleOverride = componentMeta?.i18n?.title
+      ? resolveKey(componentMeta.i18n.title, locale)
+      : undefined;
+
+    const localizedFields: Array<ModalFieldDef> = [];
+    for (const field of schema.fields) {
+      localizedFields.push(resolveModalFieldI18n(field, locale));
+    }
+
+    const resolvedSchema = {
+      ...schema,
+      ...(titleOverride !== undefined && { title: titleOverride }),
+      fields: localizedFields,
+    };
+
+    return new ModalRenderer().render(resolvedSchema);
+  }
+}
+
+const localizedModalBuilder = new LocalizedModalBuilder();
 
 /**
  * Builds a Discord modal with i18n keys resolved for the given locale.
@@ -83,27 +119,8 @@ export interface BuildLocalizedModalOptions {
  * // With dynamic field data or pre-filled cached values:
  * const modal = buildLocalizedModal({ modalClass: EditProfileModal, locale, data: { userId } });
  */
-export function buildLocalizedModal({
-  modalClass: ModalClass,
-  locale,
-  data,
-  cachedValues,
-}: BuildLocalizedModalOptions): ModalBuilder {
-  const schema = new ModalSchemaBuilder().build(ModalClass, data, cachedValues);
-
-  const componentMeta = Reflect.getOwnMetadata(COMPONENT_METADATA_KEYS.MODAL_COMPONENT, ModalClass) as
-    | { title: string; i18n?: ModalI18nKeys }
-    | undefined;
-
-  const titleOverride = componentMeta?.i18n?.title ? resolveKey(componentMeta.i18n.title, locale) : undefined;
-
-  const resolvedSchema = {
-    ...schema,
-    ...(titleOverride !== undefined && { title: titleOverride }),
-    fields: schema.fields.map((field: ModalFieldDef) => resolveModalFieldI18n(field, locale)),
-  };
-
-  return new ModalRenderer().render(resolvedSchema);
+export function buildLocalizedModal(options: BuildLocalizedModalOptions): ModalBuilder {
+  return localizedModalBuilder.build(options);
 }
 
 export type { ModalI18nKeys, ModalFieldI18nKeys, ModalChoiceI18nKeys };

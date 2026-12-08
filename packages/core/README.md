@@ -1,8 +1,8 @@
 # @spraxium/core
 
-`@spraxium/core` is the runtime engine of every Spraxium application. It contains the application factory (`SpraxiumFactory`), the dependency injection container (`SpraxiumContainer`), the module loader, lifecycle hooks, and the full slash command and prefix command pipelines. When the application starts, Core resolves the entire module graph, instantiates all providers in dependency order, registers slash commands with the Discord API, and attaches the event listeners that drive the bot.
+`@spraxium/core` is the runtime engine of every Spraxium application. It contains the application factory (`SpraxiumFactory`), the dependency injection container (`SpraxiumContainer`), the module and plugin loaders, lifecycle hooks, sharding support, and the full slash, prefix, and context menu command pipelines. When the application starts, Core resolves the entire module graph, instantiates all providers in dependency order, publishes slash and context menu commands with the Discord API, and attaches the event listeners that drive the bot.
 
-The package also provides the guard pipeline for authorizing incoming interactions, a structured logger (`SpraxiumLogger`) with configurable transports, a typed exception system with built-in fallback error handlers, and internal utility helpers shared across the framework. Application code typically interacts with the decorators from `@spraxium/common` rather than calling `@spraxium/core` directly, but the core package is the right place to look when extending the framework or building advanced integrations.
+The package also provides the guard pipeline for authorizing incoming interactions, a typed exception system with built-in fallback error handlers, logger integration (configured via `spraxium.config.ts` and powered by `@spraxium/logger`), and internal utility helpers shared across the framework. Application code typically interacts with the decorators from `@spraxium/common` rather than calling `@spraxium/core` directly, but the core package is the right place to look when extending the framework or building advanced integrations.
 
 ## Installation
 
@@ -45,7 +45,7 @@ export class AppModule {}
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/core) · [GitHub](https://github.com/spraxium/spraxium) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/core) · [GitHub](https://github.com/spraxium/spraxium) · [Getting Started Guide](https://spraxium.com/en/guide/getting-started)
 
 ## License
 

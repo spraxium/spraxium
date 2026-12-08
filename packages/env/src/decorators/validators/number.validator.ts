@@ -1,43 +1,36 @@
-﻿import { MESSAGES } from '../../constants/messages.constant';
 import { MetadataHelper } from '../../utils/metadata.util';
+import { BuiltInValidationRule } from '../../validator/built-in-validation.rule';
+import { NumericValueValidator } from './numeric-value.validator';
 
-/** Validates that the environment variable is a valid number and parses it as a float. */
+const validator = new NumericValueValidator();
+
+/** Validates that the environment variable is a finite number and parses it as a float. */
 export function IsNumber(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsNumber',
-      type: 'number',
-      transform: (value) => {
-        if (typeof value === 'number') return value;
-        const raw = String(value);
-        const n = Number(raw);
-        if (raw.trim() === '' || Number.isNaN(n)) return value;
-        return n;
-      },
-      validate: (value) =>
-        typeof value === 'number' && !Number.isNaN(value) ? null : MESSAGES.EXPECTED_NUMBER(value),
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsNumber',
+        type: 'number',
+        transform: (value) => validator.parseNumber(value),
+        validate: (value, context) => validator.validateNumber(value, context?.secret),
+      }),
+    );
   };
 }
 
-/** Validates that the environment variable is a valid integer and parses it. */
+/** Validates that the environment variable is a valid safe integer and parses it. */
 export function IsInteger(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsInteger',
-      type: 'integer',
-      transform: (value) => {
-        if (typeof value === 'number') return value;
-        const raw = String(value);
-        const n = Number(raw);
-        if (raw.trim() === '' || Number.isNaN(n)) return value;
-        return n;
-      },
-      validate: (value) =>
-        typeof value === 'number' && Number.isInteger(value) ? null : MESSAGES.EXPECTED_INTEGER(value),
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsInteger',
+        type: 'integer',
+        transform: (value) => validator.parseSafeInteger(value),
+        validate: (value, context) => validator.validateInteger(value, context?.secret),
+      }),
+    );
   };
 }
 
@@ -45,26 +38,14 @@ export function IsInteger(): PropertyDecorator {
 export function IsPort(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsPort',
-      type: 'port',
-      transform: (value) => {
-        if (typeof value === 'number') return value;
-        const raw = String(value);
-        const n = Number(raw);
-        if (Number.isNaN(n)) return value;
-        return n;
-      },
-      validate: (value) => {
-        if (typeof value !== 'number' || !Number.isInteger(value)) {
-          return MESSAGES.EXPECTED_PORT(value);
-        }
-        if (value < 1 || value > 65535) {
-          return MESSAGES.PORT_RANGE(value);
-        }
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsPort',
+        type: 'port',
+        transform: (value) => validator.parseSafeInteger(value),
+        validate: (value, context) => validator.validatePort(value, context?.secret),
+      }),
+    );
   };
 }
 
@@ -75,14 +56,12 @@ export function IsPort(): PropertyDecorator {
 export function Min(min: number): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'Min',
-      validate: (value) => {
-        if (typeof value !== 'number') return MESSAGES.EXPECTED_NUMBER(value);
-        if (value < min) return MESSAGES.MIN_VALUE(min, value);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'Min',
+        validate: (value, context) => validator.validateMin(value, min, context?.secret),
+      }),
+    );
   };
 }
 
@@ -93,14 +72,12 @@ export function Min(min: number): PropertyDecorator {
 export function Max(max: number): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'Max',
-      validate: (value) => {
-        if (typeof value !== 'number') return MESSAGES.EXPECTED_NUMBER(value);
-        if (value > max) return MESSAGES.MAX_VALUE(max, value);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'Max',
+        validate: (value, context) => validator.validateMax(value, max, context?.secret),
+      }),
+    );
   };
 }
 
@@ -111,14 +88,12 @@ export function Max(max: number): PropertyDecorator {
 export function IsPositive(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsPositive',
-      validate: (value) => {
-        if (typeof value !== 'number') return MESSAGES.EXPECTED_NUMBER(value);
-        if (value <= 0) return MESSAGES.IS_POSITIVE(value);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsPositive',
+        validate: (value, context) => validator.validatePositive(value, context?.secret),
+      }),
+    );
   };
 }
 
@@ -129,13 +104,11 @@ export function IsPositive(): PropertyDecorator {
 export function IsNegative(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsNegative',
-      validate: (value) => {
-        if (typeof value !== 'number') return MESSAGES.EXPECTED_NUMBER(value);
-        if (value >= 0) return MESSAGES.IS_NEGATIVE(value);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsNegative',
+        validate: (value, context) => validator.validateNegative(value, context?.secret),
+      }),
+    );
   };
 }

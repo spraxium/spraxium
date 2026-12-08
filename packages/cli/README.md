@@ -16,13 +16,13 @@ npm install -g @spraxium/cli
 
 | Command | Description |
 |---|---|
-| `spraxium new <name>` | Scaffold a new Spraxium project |
-| `spraxium generate <type> <name>` | Generate a module, service, task, boot-service, or listener |
+| `spraxium new [name]` (`n`) | Scaffold a new Spraxium project |
+| `spraxium generate [type] [name]` (`g`) | Generate any of 18 schematics (modules, services, commands, handlers, guards, components, tasks, listeners), with interactive prompts when omitted |
 | `spraxium build` | Build the project for production |
 | `spraxium plugin sync` | Refresh TypeScript options for installed plugins |
 | `spraxium dev` | Start the bot in watch mode |
 | `spraxium start` | Start the built project |
-| `spraxium database` | Add a database driver to the project |
+| `spraxium database` (`db`) | Add a database driver to the project |
 | `spraxium info` | Print environment and project diagnostics |
 | `spraxium use <version>` | Install `next`, `stable`, or an exact Spraxium version across the project |
 
@@ -62,7 +62,7 @@ Pass an exact version to reproduce a previous build. For example, `spraxium use 
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/cli) · [GitHub](https://github.com/spraxium/spraxium) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/cli) · [GitHub](https://github.com/spraxium/spraxium) · [CLI Guide](https://spraxium.com/en/guide/cli-overview)
 
 ## License
 

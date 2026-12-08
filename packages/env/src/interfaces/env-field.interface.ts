@@ -1,17 +1,3 @@
-import type { EnvFieldType } from '../types/env-field.type';
-
-export interface ValidationRule {
-  name: string;
-  type?: EnvFieldType;
-  transform?: (value: unknown) => unknown;
-  validate?: (value: unknown) => string | null;
-}
-
-export interface EnvFieldMeta {
-  envKey: string;
-  propertyKey: string;
-  optional: boolean;
-  secret: boolean;
-  defaultValue?: string;
-  rules: Array<ValidationRule>;
-}
+export type { EnvFieldMeta } from './env-field-meta.interface';
+export type { ValidationRule } from './validation-rule.interface';
+export type { ValidationRuleContext } from './validation-rule-context.interface';

@@ -1,6 +1,6 @@
 # @spraxium/signal
 
-`@spraxium/signal` implements an async, unidirectional event system for Spraxium bots using Discord webhooks as the transport layer. A signal is a typed envelope containing an event name, an optional guild ID, a timestamp, and a Zod-validated payload. External services dispatch signals by posting to a Discord webhook that delivers the message to a private channel monitored by the bot. The bot reads each message, verifies the HMAC-SHA256 signature, deduplicates by nonce, and routes the payload to the correct handler.
+`@spraxium/signal` implements an async, unidirectional event system for Spraxium bots using Discord webhooks as the transport layer. A signal is a typed envelope containing an event name, a guild ID, a nonce, a timestamp, an HMAC-SHA256 signature, and a Zod-validated payload. External services dispatch signals by posting to a Discord webhook that delivers the message to a private channel monitored by the bot. The bot reads each message, verifies the HMAC-SHA256 signature, deduplicates by nonce, and routes the payload to the correct handler.
 
 Handlers are defined with the `@SignalListener` class decorator and the `@OnSignal` method decorator. Each `@OnSignal` registration can optionally declare a Zod schema, and the framework validates the incoming payload against it before calling the handler. Because handlers are resolved through the Spraxium DI container, they can inject any registered service and behave identically to other components in the application.
 
@@ -24,7 +24,6 @@ releases reject collections exceeding these bounds before validating individual 
 
 ```typescript
 // Listener class: handles incoming signals
-import { Injectable } from '@spraxium/common';
 import { OnSignal, SignalListener } from '@spraxium/signal';
 import type { SignalEnvelope } from '@spraxium/signal';
 import { z } from 'zod';
@@ -109,7 +108,7 @@ Built-in stores retain each nonce for 10 minutes and 30 seconds to cover the tim
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/signal) · [GitHub](https://github.com/spraxium/spraxium) · [Zod](https://zod.dev) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/signal) · [GitHub](https://github.com/spraxium/spraxium) · [Zod](https://zod.dev) · [Signal Guide](https://spraxium.com/en/guide/signal-overview)
 
 ## License
 

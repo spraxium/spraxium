@@ -6,6 +6,12 @@ export interface JobStatus {
   expression?: string;
   intervalMs?: number;
   running: boolean;
+  paused?: boolean;
+  disabled?: boolean;
+  timezone?: string;
+  runAt?: Date;
+  runOnInit?: boolean;
+  local?: boolean;
   lastRun?: Date;
   nextRun?: Date;
   runCount: number;

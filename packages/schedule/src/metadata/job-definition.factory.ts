@@ -32,28 +32,31 @@ export class JobDefinitionFactory {
     }
   }
 
-  private decorate(target: object, propertyKey: string | symbol, descriptor: PropertyDescriptor): void {
+  private decorate(target: object, propertyKey: string | symbol, descriptor?: PropertyDescriptor): void {
     if (
-      descriptor?.get ||
-      descriptor?.set ||
-      (descriptor?.value !== undefined && typeof descriptor.value !== 'function')
+      descriptor === undefined ||
+      descriptor.get ||
+      descriptor.set ||
+      (descriptor.value !== undefined && typeof descriptor.value !== 'function')
     ) {
       throw new ConfigurationException({
         key: 'schedule',
         reason: 'Schedule decorators require an instance method',
       });
     }
-    if (typeof target === 'function')
+    if (typeof target === 'function') {
       throw new ConfigurationException({
         key: 'schedule',
         reason: 'Static scheduled methods are not supported',
       });
+    }
     for (const key of Object.values(SCHEDULE_METADATA_KEYS)) {
-      if (Reflect.hasOwnMetadata(key, target, propertyKey))
+      if (Reflect.hasOwnMetadata(key, target, propertyKey)) {
         throw new ConfigurationException({
           key: 'schedule',
           reason: `Multiple schedule decorators on ${String(propertyKey)}`,
         });
+      }
     }
     const { type, ...value } = this.metadata;
     Reflect.defineMetadata(JobDefinitionFactory.key(type), value, target, propertyKey);

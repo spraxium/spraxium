@@ -59,17 +59,18 @@ The integration suite generates every database template, runs the migrations, an
 
 ```
 spraxium/
-├── packages/         # Core framework packages (@spraxium/*)
+├── packages/         # Core framework packages (@spraxium/*; packages/http is deprecated and excluded)
 │   ├── core/
-│   ├── components/
 │   ├── common/
+│   ├── components/
 │   └── ...
-├── apps/
-│   └── sandbox/      # Local development sandbox (not published)
-└── docs/             # Documentation site
+├── apps/             # Runnable example bots and local development sandbox (not published)
+│   └── sandbox/
+├── templates/        # CLI project, schematic, and database templates
+└── tests/            # Cross-package integration and database template test suites
 ```
 
-Each package under `packages/` is independently publishable. When working on a package, navigate into it directly or use pnpm filters:
+Active packages under `packages/` are published together as a fixed version group via Changesets (with `packages/http` excluded as deprecated). Documentation lives in a separate repository at [spraxium/docs](https://github.com/spraxium/docs). When working on a package, navigate into it directly or use pnpm filters:
 
 ```bash
 pnpm --filter @spraxium/components... run build

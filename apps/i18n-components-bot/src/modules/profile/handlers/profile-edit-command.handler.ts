@@ -1,6 +1,6 @@
 import { Ctx, SlashCommandHandler } from '@spraxium/common';
 import { ModalService } from '@spraxium/components';
-import { type I18nService, buildLocalizedModal } from '@spraxium/i18n';
+import { I18nService, buildLocalizedModal } from '@spraxium/i18n';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { ProfileCommand } from '../commands/profile.command';
 import { EditProfileModal } from '../components/edit-profile-modal.component';

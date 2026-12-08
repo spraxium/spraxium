@@ -7,6 +7,7 @@ import type {
 export interface ResolvedContextMenuCommand {
   ctor: Constructor;
   config: ContextMenuCommandConfig;
+  source?: string;
 }
 
 export interface ResolvedContextMenuHandler {

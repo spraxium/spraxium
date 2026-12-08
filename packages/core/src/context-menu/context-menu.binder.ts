@@ -23,14 +23,18 @@ export class ContextMenuBinder {
 
   private async handleInteraction(interaction: Interaction): Promise<void> {
     if (interaction.isUserContextMenuCommand()) {
-      const handler = this.registry.findHandler(interaction.commandName, 'user');
+      const handler = this.registry.findHandler(interaction.commandName, 'user', interaction.commandGuildId);
       if (!handler) return;
       await this.invoker.run(handler, interaction);
       return;
     }
 
     if (interaction.isMessageContextMenuCommand()) {
-      const handler = this.registry.findHandler(interaction.commandName, 'message');
+      const handler = this.registry.findHandler(
+        interaction.commandName,
+        'message',
+        interaction.commandGuildId,
+      );
       if (!handler) return;
       await this.invoker.run(handler, interaction);
     }

@@ -1,14 +1,18 @@
 import type { LocaleData } from '../types/locale-data.type';
 
 /**
- * Identity helper (no-op at runtime) that provides type-checking for translation files.
+ * Identity helper (no-op at runtime) that provides type-checking for programmatic
+ * translation objects registered via `LocaleRegistry.initialize()` or
+ * `LocaleRegistry.registerReference()`.
+ *
+ * Note: `ReferenceLoader` reads `.json` files from disk; use `defineTranslations()`
+ * for in-memory or test translation objects.
  *
  * @example
  * ```ts
- * // locales/commands/en-US.ts
- * import { defineTranslations } from '@spraxium/i18n';
+ * import { defineTranslations, LocaleRegistry } from '@spraxium/i18n';
  *
- * export default defineTranslations({
+ * const enUS = defineTranslations({
  *   ping: {
  *     name: 'ping',
  *     description: 'Check bot latency',
@@ -18,6 +22,8 @@ import type { LocaleData } from '../types/locale-data.type';
  *     description: 'Show available commands',
  *   },
  * });
+ *
+ * LocaleRegistry.registerReference('commands', { 'en-US': enUS });
  * ```
  */
 export function defineTranslations<T extends LocaleData>(translations: T): T {

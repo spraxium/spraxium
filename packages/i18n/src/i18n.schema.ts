@@ -1,20 +1,20 @@
 import { type PluginSchema, PluginSchemaType as Type } from '@spraxium/core';
 
-const locale = { type: Type.String, minLength: 1 } satisfies PluginSchema;
+const nonEmptyString = { type: Type.String, minLength: 1, pattern: '\\S' } satisfies PluginSchema;
 
 export const i18nSchema: PluginSchema = {
   type: Type.Object,
 
   properties: {
-    defaultLocale: locale,
+    defaultLocale: nonEmptyString,
 
     references: {
       type: Type.Array,
       items: {
         type: Type.Object,
         properties: {
-          name: { type: Type.String, minLength: 1 },
-          path: { type: Type.String, minLength: 1 },
+          name: nonEmptyString,
+          path: nonEmptyString,
         },
         required: ['name', 'path'],
         additionalProperties: false,
@@ -24,7 +24,7 @@ export const i18nSchema: PluginSchema = {
     pluralRules: { type: Type.Object, additionalProperties: { type: Type.Function } },
     fallbackLocales: {
       type: Type.Object,
-      additionalProperties: { type: Type.Array, items: locale },
+      additionalProperties: { type: Type.Array, items: nonEmptyString },
     },
   },
 

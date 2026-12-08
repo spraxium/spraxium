@@ -27,13 +27,11 @@ export class StatsCommandHandler {
     const onlineCount = interaction.guild.presences?.cache.filter((p) => p.status === 'online').size ?? 0;
     const boostLevel = interaction.guild.premiumTier;
 
-    const [header, membersLine, onlineLine, boostLine, footer] = await Promise.all([
-      this.i18n.t(locale, 'commands.components.stats.header', { guild: guildName }),
-      this.i18n.t(locale, 'commands.components.stats.members', { count: String(memberCount) }),
-      this.i18n.t(locale, 'commands.components.stats.online', { count: String(onlineCount) }),
-      this.i18n.t(locale, 'commands.components.stats.boost', { level: String(boostLevel) }),
-      this.i18n.t(locale, 'commands.components.stats.footer'),
-    ]);
+    const header = this.i18n.t('commands.components.stats.header', locale, { guild: guildName });
+    const membersLine = this.i18n.t('commands.components.stats.members', locale, { count: memberCount });
+    const onlineLine = this.i18n.t('commands.components.stats.online', locale, { count: onlineCount });
+    const boostLine = this.i18n.t('commands.components.stats.boost', locale, { level: boostLevel });
+    const footer = this.i18n.t('commands.components.stats.footer', locale);
 
     const data: ServerStatsData = {
       header,
@@ -46,10 +44,10 @@ export class StatsCommandHandler {
       footer,
     };
 
-    const reply = buildLocalizedV2({
+    const reply = await buildLocalizedV2({
       containerClass: ServerStatsContainer,
       locale,
-      v2Service: { build: this.v2.buildSync.bind(this.v2) },
+      v2Service: this.v2,
       data,
     });
 

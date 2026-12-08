@@ -12,26 +12,41 @@ export class ContextMenuRegistrar {
 
   public buildPayloads(): Array<RESTPostAPIContextMenuApplicationCommandsJSONBody> {
     const payloads: Array<RESTPostAPIContextMenuApplicationCommandsJSONBody> = [];
-    for (const [, resolved] of this.registry.allCommands()) {
-      if (resolved.config.guild) continue; // handled by buildGuildGroupedPayloads
-      payloads.push(this.buildSinglePayload(resolved));
+
+    for (const [guildId, commands] of this.registry.publicationPlan().entries()) {
+      if (guildId !== null) continue;
+      for (const resolved of commands.values()) {
+        payloads.push(this.buildSinglePayload(resolved, true));
+      }
     }
+
     return payloads;
   }
 
   public buildGuildGroupedPayloads(): Map<string, Array<RESTPostAPIContextMenuApplicationCommandsJSONBody>> {
     const grouped = new Map<string, Array<RESTPostAPIContextMenuApplicationCommandsJSONBody>>();
-    for (const [, resolved] of this.registry.allCommands()) {
-      if (!resolved.config.guild) continue;
-      const list = grouped.get(resolved.config.guild) ?? [];
-      list.push(this.buildSinglePayload(resolved));
-      grouped.set(resolved.config.guild, list);
+
+    for (const [guildId, commands] of this.registry.publicationPlan().entries()) {
+      if (guildId === null) continue;
+
+      const list: Array<RESTPostAPIContextMenuApplicationCommandsJSONBody> = [];
+      for (const resolved of commands.values()) {
+        list.push(this.buildSinglePayload(resolved, false));
+      }
+
+      grouped.set(guildId, list);
     }
+
     return grouped;
+  }
+
+  public hasGlobalDestination(): boolean {
+    return this.registry.publicationPlan().hasDestination(null);
   }
 
   private buildSinglePayload(
     resolved: ResolvedContextMenuCommand,
+    global: boolean,
   ): RESTPostAPIContextMenuApplicationCommandsJSONBody {
     const builder = new ContextMenuCommandBuilder()
       .setName(resolved.config.name)
@@ -39,7 +54,7 @@ export class ContextMenuRegistrar {
         resolved.config.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message,
       );
 
-    if (!resolved.config.guild && resolved.config.dmPermission !== undefined) {
+    if (global && resolved.config.dmPermission !== undefined) {
       builder.setContexts(
         resolved.config.dmPermission
           ? [

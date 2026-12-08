@@ -11,6 +11,7 @@ export interface JobEntry {
   running: boolean;
   disabled: boolean;
   runOnInit: boolean;
+  local?: boolean;
   lastRun?: Date;
   nextRun?: Date;
   runCount: number;

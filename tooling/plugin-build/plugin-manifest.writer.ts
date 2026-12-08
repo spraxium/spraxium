@@ -7,73 +7,117 @@ import type { PackagePluginManifest } from '../../packages/core/src/config/inter
 import type { PluginDefinition } from '../../packages/core/src/config/interfaces/plugin-definition.interface.ts';
 import type { PluginPackage } from './interfaces/plugin-package.interface.ts';
 
-export class PluginManifestWriter {
-  async write(directory: string, corePackage: string, outDir = 'dist'): Promise<PackagePluginManifest> {
-    const metadata: PluginPackage = JSON.parse(await readFile(resolve(directory, 'package.json'), 'utf8'));
-    if (!metadata.name || !metadata.version) throw new Error('A plugin package needs a name and version.');
+const CORE_PACKAGE_NAME = '@spraxium/core';
+const PLUGIN_EXPORT_KEY = './spraxium-plugin';
+const MANIFEST_EXPORT_KEY = './spraxium.plugin.json';
+const DEFAULT_MANIFEST_EXPORT = './dist/spraxium.plugin.json';
+const WORKSPACE_PREFIX = 'workspace:';
+const WORKSPACE_SHORTHAND_RANGES = new Set(['*', '^', '~']);
 
-    const entry = this.buildPath(
+interface PluginEntryModule {
+  readonly default?: Pick<PluginDefinition, 'id' | 'manifest'>;
+}
+
+export class PluginManifestWriter {
+  /** Reads a built plugin package and writes its validated `spraxium.plugin.json` manifest. */
+  async write(directory: string, corePackage: string, outDir = 'dist'): Promise<PackagePluginManifest> {
+    const metadata = await this.readPackageMetadata(directory);
+
+    const entryPath = this.resolveBuildPath(
       directory,
       outDir,
-      this.exportPath(directory, metadata, './spraxium-plugin'),
+      this.resolveExportPath(directory, metadata, PLUGIN_EXPORT_KEY),
     );
-    const output = this.buildPath(
+
+    const outputPath = this.resolveBuildPath(
       directory,
       outDir,
-      this.exportPath(directory, metadata, './spraxium.plugin.json', './dist/spraxium.plugin.json'),
+      this.resolveExportPath(directory, metadata, MANIFEST_EXPORT_KEY, DEFAULT_MANIFEST_EXPORT),
     );
-    const { default: definition }: { default?: Pick<PluginDefinition, 'id' | 'manifest'> } = await import(
-      pathToFileURL(entry).href
-    );
-    if (definition?.id !== metadata.name || definition.manifest?.id !== metadata.name) {
-      throw new Error(
-        `The plugin and its manifest must use the package name "${metadata.name}" as their ID.`,
-      );
-    }
+
+    const definition = await this.loadPluginDefinition(entryPath, metadata.name);
+    const compatibility = await this.resolveCompatibility(metadata, corePackage);
 
     const manifest: PackagePluginManifest = {
       ...definition.manifest,
       version: metadata.version,
       description: metadata.description,
-      compatibility: await this.compatibility(metadata, corePackage),
+      compatibility,
     };
 
-    await mkdir(dirname(output), { recursive: true });
-    const temporary = `${output}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, `${JSON.stringify(manifest, null, 2)}\n`);
-      await rename(temporary, output);
-    } finally {
-      await rm(temporary, { force: true });
-    }
+    await this.writeJsonAtomically(outputPath, manifest);
 
     return manifest;
   }
 
-  private exportPath(directory: string, metadata: PluginPackage, field: string, fallback?: string): string {
-    const target = metadata.exports?.[field];
-    const entry = this.exportTarget(target === undefined ? fallback : target);
-    if (!entry?.startsWith('./')) throw new Error(`Export ${field} with a package-relative path.`);
+  private async readPackageMetadata(directory: string): Promise<PluginPackage> {
+    const raw = await readFile(resolve(directory, 'package.json'), 'utf8');
+    const metadata = JSON.parse(raw) as PluginPackage;
 
-    const absolute = resolve(directory, entry);
-    const fromPackage = relative(directory, absolute);
-    if (!this.isFileInside(fromPackage)) {
+    if (!metadata.name || !metadata.version) {
+      throw new Error('A plugin package needs a name and version.');
+    }
+
+    return metadata;
+  }
+
+  private async loadPluginDefinition(
+    entryPath: string,
+    packageName: string,
+  ): Promise<Pick<PluginDefinition, 'id' | 'manifest'>> {
+    const pluginModule = (await import(pathToFileURL(entryPath).href)) as PluginEntryModule;
+    const definition = pluginModule.default;
+
+    if (!definition || definition.id !== packageName || definition.manifest?.id !== packageName) {
+      throw new Error(`The plugin and its manifest must use the package name "${packageName}" as their ID.`);
+    }
+
+    return definition;
+  }
+
+  private resolveExportPath(
+    directory: string,
+    metadata: PluginPackage,
+    field: string,
+    fallback?: string,
+  ): string {
+    const target = metadata.exports?.[field];
+    const entry = this.extractExportTarget(target === undefined ? fallback : target);
+
+    if (!entry?.startsWith('./')) {
+      throw new Error(`Export ${field} with a package-relative path.`);
+    }
+
+    const absolutePath = resolve(directory, entry);
+    const relativePath = relative(directory, absolutePath);
+
+    if (!this.isInsideDirectory(relativePath)) {
       throw new Error(`Export ${field} must point to a file inside the package.`);
     }
 
-    return absolute;
+    return absolutePath;
   }
 
-  private buildPath(directory: string, outDir: string, exportedPath: string): string {
-    const fromDist = relative(resolve(directory, 'dist'), exportedPath);
-    return this.isFileInside(fromDist) ? resolve(directory, outDir, fromDist) : exportedPath;
+  private resolveBuildPath(directory: string, outDir: string, exportedPath: string): string {
+    const relativeToDist = relative(resolve(directory, 'dist'), exportedPath);
+
+    if (this.isInsideDirectory(relativeToDist)) {
+      return resolve(directory, outDir, relativeToDist);
+    }
+
+    return exportedPath;
   }
 
-  private isFileInside(path: string): boolean {
-    return Boolean(path) && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+  private isInsideDirectory(relativePath: string): boolean {
+    return (
+      Boolean(relativePath) &&
+      relativePath !== '..' &&
+      !relativePath.startsWith(`..${sep}`) &&
+      !isAbsolute(relativePath)
+    );
   }
 
-  private exportTarget(value: unknown): string | undefined {
+  private extractExportTarget(value: unknown): string | undefined {
     if (typeof value === 'string') return value;
     if (!value || typeof value !== 'object') return undefined;
 
@@ -83,17 +127,43 @@ export class PluginManifestWriter {
     return undefined;
   }
 
-  private async compatibility(metadata: PluginPackage, corePackage: string): Promise<string | undefined> {
-    const core = '@spraxium/core';
-    const dependency = metadata.peerDependencies?.[core] ?? metadata.dependencies?.[core];
-    if (!dependency?.startsWith('workspace:')) return dependency;
+  private async resolveCompatibility(
+    metadata: PluginPackage,
+    corePackage: string,
+  ): Promise<string | undefined> {
+    const dependency =
+      metadata.peerDependencies?.[CORE_PACKAGE_NAME] ?? metadata.dependencies?.[CORE_PACKAGE_NAME];
 
-    const range = dependency.slice('workspace:'.length);
-    if (range !== '*' && range !== '^' && range !== '~') return range;
+    if (!dependency?.startsWith(WORKSPACE_PREFIX)) {
+      return dependency;
+    }
 
-    const { version }: Pick<PluginPackage, 'version'> = JSON.parse(await readFile(corePackage, 'utf8'));
-    if (!version) throw new Error('The Core package needs a version to resolve the workspace dependency.');
+    const range = dependency.slice(WORKSPACE_PREFIX.length);
 
-    return range === '*' ? version : range + version;
+    if (!WORKSPACE_SHORTHAND_RANGES.has(range)) {
+      return range;
+    }
+
+    const raw = await readFile(corePackage, 'utf8');
+    const { version } = JSON.parse(raw) as Pick<PluginPackage, 'version'>;
+
+    if (!version) {
+      throw new Error('The Core package needs a version to resolve the workspace dependency.');
+    }
+
+    return range === '*' ? version : `${range}${version}`;
+  }
+
+  private async writeJsonAtomically(outputPath: string, data: PackagePluginManifest): Promise<void> {
+    await mkdir(dirname(outputPath), { recursive: true });
+
+    const temporaryPath = `${outputPath}.${randomUUID()}.tmp`;
+
+    try {
+      await writeFile(temporaryPath, `${JSON.stringify(data, null, 2)}\n`);
+      await rename(temporaryPath, outputPath);
+    } finally {
+      await rm(temporaryPath, { force: true });
+    }
   }
 }

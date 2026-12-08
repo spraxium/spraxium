@@ -2,7 +2,7 @@
 
 Add `"@spraxium/schedule": {}` to `plugins` in `spraxium.config.ts` to use the default memory driver. Register your task service as a provider.
 
-The default `MemoryDriver` prevents overlapping executions within one process. For multiple processes or shards, `RedisScheduleDriver` adds a renewable distributed lease. Handlers should be idempotent: distributed leases coordinate concurrent owners and do not provide exactly-once delivery or deduplicate every occurrence across processes.
+The default `MemoryDriver` prevents overlapping executions within one process. For multiple processes or shards, `RedisScheduleDriver` adds a renewable distributed lease. Pass `{ local: true }` on a job decorator when a task must run independently on every process or shard without acquiring the distributed lock. Handlers should be idempotent: distributed leases coordinate concurrent owners and do not provide exactly-once delivery or deduplicate every occurrence across processes.
 
 ## Installation
 
@@ -61,7 +61,7 @@ export class AppModule {}
 | `@AfterOnline(ms)` | One attempt after `ms` milliseconds from the first ready hook |
 | `@RunOnce(date)` | One attempt at an absolute future date |
 
-Only `@AfterOnline` waits for Discord to be ready. `runOnInit` on cron and interval jobs adds an immediate attempt during schedule initialization. Repeated boot or ready hooks do not duplicate timers. Providers imported before `ScheduleModule` are discovered too. Discovery is scoped to each application loader, so separate applications in one process do not register each other's jobs. This behavior requires the corresponding core update.
+Only `@AfterOnline` waits for Discord to be ready. `runOnInit` on cron and interval jobs adds an immediate attempt during schedule initialization. Repeated boot or ready hooks do not duplicate timers. Providers imported before `ScheduleModule` are discovered too. Discovery is scoped to each application loader, so separate applications in one process do not register each other's jobs.
 
 Delays must be safe integers within the JavaScript Date range. Intervals must be positive; timeout and after-online delays may be zero. Long delays are split into timers below Node.js's maximum timer delay. Timers are not a real-time guarantee: event loop delays can postpone execution. Interval ticks remain anchored, skip overlaps and do not queue missed executions. Cron scheduling uses `cron-parser` with five or six fields and an optional IANA timezone. A job timezone overrides the global timezone; without either, the process timezone is used.
 
@@ -71,7 +71,9 @@ A `RunOnce` date that is already past at initialization remains registered witho
 
 ## Runtime control
 
-Inject `ScheduleService` to use `get`, `getAll`, `pause`, `resume`, `destroy` and `runNow`. Status dates are copies; `running` means automatic scheduling is active, including a one-shot attempt in progress. `executing` includes lock acquisition and handler execution. `runCount` counts handler attempts, including failures, and `lastRun` records when the handler started.
+Inject `ScheduleService` to use `get`, `getAll`, `pause`, `resume`, `destroy` and `runNow`. Status dates are copies; `running` means automatic scheduling is active, including a one-shot attempt in progress. `paused`, `disabled`, `timezone`, `runAt`, `runOnInit`, and `local` expose the job's current state and effective configuration. `executing` includes lock acquisition and handler execution. `runCount` counts handler attempts, including failures, and `lastRun` records when the handler started.
+
+Cron utilities `validateCronExpression(expression, timezone?)` and `getNextRunDate(expression, timezone?)` are also exported from `@spraxium/schedule` for validating 5- or 6-field expressions and computing upcoming dates outside decorators.
 
 Give distributed jobs an explicit, stable `name`, shared by all replicas. The default name is `<type>-<Class>.<method>`; renaming or minifying a class changes it. Duplicate names are rejected. Multiple instances of a class need distinct explicit names when they represent distinct jobs.
 
@@ -118,7 +120,7 @@ Redis commands fail while offline instead of accumulating in an offline queue. C
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/schedule) · [GitHub](https://github.com/spraxium/spraxium) · [cron-parser](https://github.com/harrisiirak/cron-parser) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/schedule) · [GitHub](https://github.com/spraxium/spraxium) · [cron-parser](https://github.com/harrisiirak/cron-parser) · [Schedule Guide](https://spraxium.com/en/guide/schedule-overview)
 
 ## License
 

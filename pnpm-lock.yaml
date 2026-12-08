@@ -923,9 +923,6 @@ importers:
 
   packages/i18n:
     dependencies:
-      '@spraxium/logger':
-        specifier: workspace:*
-        version: link:../logger
       discord.js:
         specifier: ^14.28.1
         version: 14.28.1
@@ -942,6 +939,9 @@ importers:
       '@spraxium/core':
         specifier: workspace:*
         version: link:../core
+      '@spraxium/logger':
+        specifier: workspace:*
+        version: link:../logger
       '@types/node':
         specifier: 22.20.5
         version: 22.20.5
@@ -1065,9 +1065,6 @@ importers:
 
   packages/webhook:
     dependencies:
-      '@spraxium/logger':
-        specifier: workspace:*
-        version: link:../logger
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -1078,6 +1075,9 @@ importers:
       '@spraxium/core':
         specifier: workspace:*
         version: link:../core
+      '@spraxium/logger':
+        specifier: workspace:*
+        version: link:../logger
       '@types/node':
         specifier: 22.20.5
         version: 22.20.5

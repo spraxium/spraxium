@@ -12,6 +12,7 @@ If the documentation is not enough for a specific use case, start from one of th
 | context-menu-bot | Context menu commands | User and message context menus (right-click → Apps), permissions, and target resolution |
 | dynamic-bot | Dynamic components | Inline and store param encoding for buttons and selects, `@PayloadRef` / `revokeMany`, FlowContext wizards, and V2 layouts |
 | modal-bot | Modal workflows | Dynamic fields, validation, caching, radio groups, checkboxes, and select menus in modals |
+| modal-params-bot | Parameterized modals | Inline and store parameter passing on modals with `@Param`, `@PayloadRef`, and revocation |
 | components-bot | UI components | Buttons, selects, modals, FlowContext, and V2 container layouts |
 | guard-bot | Guards | Unified guard pipeline across slash commands and component handlers (buttons, selects, modals) |
 | i18n-components-bot | i18n + UI components | buildLocalized* builders, per-user locale resolution, dual-locale support (en-US / pt-BR) |

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CronExpression } from '../../src/enums/cron-expression.enum';
 import { getNextRunDate, validateCronExpression } from '../../src/utils/cron.parser';
 
 describe('validateCronExpression', () => {
@@ -20,6 +21,30 @@ describe('validateCronExpression', () => {
 
   it('throws for an out-of-range value', () => {
     expect(() => validateCronExpression('99 * * * *')).toThrow();
+  });
+
+  it('rejects expressions without 5 or 6 fields', () => {
+    const invalid = ['', '   ', '5', '1 1', '* * *', '* * * *', '* * * * * * *', '@daily', '@hourly'];
+    for (const expression of invalid) {
+      expect(() => validateCronExpression(expression)).toThrow();
+    }
+  });
+
+  it('rejects invalid or whitespace-only timezones', () => {
+    expect(() => validateCronExpression('* * * * *', '   ')).toThrow();
+    expect(() => validateCronExpression('* * * * *', 'Invalid/Timezone')).toThrow();
+  });
+
+  it('accepts leap-day and last-day-of-month expressions', () => {
+    expect(() => validateCronExpression('0 0 29 2 *')).not.toThrow();
+    expect(() => validateCronExpression('0 0 L * *')).not.toThrow();
+  });
+
+  it('accepts every built-in CronExpression preset', () => {
+    for (const expression of Object.values(CronExpression)) {
+      expect(() => validateCronExpression(expression)).not.toThrow();
+      expect(getNextRunDate(expression)).toBeInstanceOf(Date);
+    }
   });
 });
 

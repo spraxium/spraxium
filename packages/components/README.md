@@ -48,7 +48,7 @@ export class ConfirmButtonHandler {
     @FlowContext() ctx: SpraxiumContext<{ action: string }>,
     @Ctx() interaction: ButtonInteraction,
   ): Promise<void> {
-    await interaction.reply({ content: `Action confirmed: ${ctx.data.action}`, ephemeral: true });
+    await interaction.reply({ content: `Action confirmed: ${ctx.data.action}`, flags: 'Ephemeral' });
   }
 }
 ```
@@ -94,11 +94,11 @@ export default defineConfig({
 });
 ```
 
-Add this configuration to the application's `plugins` array. The ACL user must have access to the configured key namespace and the commands used by the adapter: `GET`, `SET`, `DEL`, `SCAN` and `MGET`.
+Add this entry to the `plugins` object in `spraxium.config.ts`. The ACL user must have access to the configured key namespace and the commands used by the adapter: `GET`, `SET`, `DEL`, `SCAN` and `MGET`.
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/components) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Components](https://discord.com/developers/docs/components/overview) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/components) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Components](https://discord.com/developers/docs/components/overview) · [Components Guide](https://spraxium.com/en/guide/components-overview) · [Modals Guide](https://spraxium.com/en/guide/modals-overview)
 
 ## License
 

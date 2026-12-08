@@ -1,33 +1,17 @@
 import 'reflect-metadata';
+import { fileURLToPath } from 'node:url';
 import { ENV_SCHEMA_FILE_KEY, ENV_SCHEMA_METADATA_KEY } from '../constants/metadata-keys.constant';
+import { CallerPathResolver } from '../utils/caller-path.resolver';
 
-function resolveCallerFilePath(): string | undefined {
-  const stack = new Error().stack;
-  if (!stack) return undefined;
-
-  const lines = stack.split('\n');
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    const match = line.match(/\((.+?):\d+:\d+\)/) ?? line.match(/at (.+?):\d+:\d+\s*$/);
-    if (!match) continue;
-    const raw = match[1];
-    if (raw.includes('env-schema.decorator') || raw.includes('node_modules')) continue;
-    try {
-      const url = new URL(raw);
-      return decodeURIComponent(url.pathname.replace(/^\/([A-Z]:)/, '$1'));
-    } catch {
-      return raw;
-    }
-  }
-  return undefined;
-}
+const CURRENT_MODULE_PATH = fileURLToPath(import.meta.url);
+const callerPathResolver = new CallerPathResolver();
 
 /**
  * Marks a class as an environment schema, enabling field validation and startup logging.
  * Apply this decorator to classes that extend `SpraxiumBaseEnv` or define `@Env()` fields.
  */
 export function EnvSchema(): ClassDecorator {
-  const callerFilePath = resolveCallerFilePath();
+  const callerFilePath = callerPathResolver.resolve(CURRENT_MODULE_PATH);
 
   return (target: object): void => {
     Reflect.defineMetadata(ENV_SCHEMA_METADATA_KEY, true, target);

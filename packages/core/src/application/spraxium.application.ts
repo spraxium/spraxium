@@ -104,8 +104,8 @@ export class SpraxiumApplication {
   public async forceRegisterSlashCommands(): Promise<void> {
     const dispatcher = this.state.moduleLoader?.getSlashDispatcher();
     const contextMenuDispatcher = this.state.moduleLoader?.getContextMenuDispatcher();
-    const contextMenuCount = contextMenuDispatcher?.commandCount ?? 0;
-    if (!dispatcher || (!dispatcher.hasPublicationTargets && contextMenuCount === 0)) return;
+    const hasContextMenuTargets = contextMenuDispatcher?.hasPublicationTargets ?? false;
+    if (!dispatcher || (!dispatcher.hasPublicationTargets && !hasContextMenuTargets)) return;
 
     const token = this.state.token ?? process.env.DISCORD_TOKEN;
     const clientId = this.state.client?.user?.id;
@@ -113,7 +113,8 @@ export class SpraxiumApplication {
 
     const extraPayloads = contextMenuDispatcher?.buildPayloads() ?? [];
     const extraGuildPayloads = contextMenuDispatcher?.buildGuildGroupedPayloads() ?? new Map();
-    await dispatcher.register(token, clientId, true, extraPayloads, extraGuildPayloads);
+    const includeGlobal = contextMenuDispatcher?.hasGlobalPublicationTarget ?? false;
+    await dispatcher.register(token, clientId, true, extraPayloads, extraGuildPayloads, includeGlobal);
   }
 
   public async listen(): Promise<void> {
@@ -214,7 +215,15 @@ export class SpraxiumApplication {
     this.state.client = client;
     this.state.moduleLoader = new ModuleLoader();
     this.state.moduleLoader.load(this.state.rootModule, client, providers, modules);
-    this.state.moduleLoader.getSlashDispatcher().configurePublishing(ConfigStore.getRaw().slash);
+    const slashConfig = ConfigStore.getRaw().slash;
+    const slashDispatcher = this.state.moduleLoader.getSlashDispatcher();
+    const contextMenuDispatcher = this.state.moduleLoader.getContextMenuDispatcher();
+    const knownCommands = new Set<Constructor>([
+      ...slashDispatcher.allCommands().keys(),
+      ...contextMenuDispatcher.allCommands().keys(),
+    ]);
+    slashDispatcher.configurePublishing(slashConfig, knownCommands);
+    contextMenuDispatcher.configurePublishing(slashConfig, knownCommands);
     this.state.moduleLoader.printBootTables();
   }
 
@@ -299,16 +308,31 @@ export class SpraxiumApplication {
 
   private waitForReady(client: Client): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        client.destroy();
-        reject(
-          new Error(
-            `Client did not receive READY within ${SpraxiumApplication.READY_TIMEOUT_MS / 1_000}s. Check your intents configuration and network connectivity.`,
-          ),
-        );
-      }, SpraxiumApplication.READY_TIMEOUT_MS);
+      let settled = false;
+      let cleanedUp = false;
 
-      client.once('clientReady', async (readyClient) => {
+      const runCleanupOnce = async (): Promise<void> => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+
+        try {
+          await this.state.moduleLoader?.runShutdownHooks();
+        } catch (error) {
+          logger.error(this.formatError(error));
+        }
+
+        try {
+          await client.destroy();
+        } catch (error) {
+          logger.error(this.formatError(error));
+        }
+
+        ProcessLock.release();
+      };
+
+      const onClientReady = async (readyClient: Client<true>): Promise<void> => {
+        if (settled) return;
+        settled = true;
         clearTimeout(timeout);
 
         try {
@@ -317,23 +341,25 @@ export class SpraxiumApplication {
 
           const slashDispatcher = this.state.moduleLoader?.getSlashDispatcher();
           const contextMenuDispatcher = this.state.moduleLoader?.getContextMenuDispatcher();
-          const contextMenuCount = contextMenuDispatcher?.commandCount ?? 0;
+          const hasContextMenuTargets = contextMenuDispatcher?.hasPublicationTargets ?? false;
 
           if (
             this.publishesCommands(readyClient) &&
             slashDispatcher &&
-            (slashDispatcher.hasPublicationTargets || contextMenuCount > 0)
+            (slashDispatcher.hasPublicationTargets || hasContextMenuTargets)
           ) {
             const token = this.state.token ?? process.env.DISCORD_TOKEN;
             if (token) {
               const extraPayloads = contextMenuDispatcher?.buildPayloads() ?? [];
               const extraGuildPayloads = contextMenuDispatcher?.buildGuildGroupedPayloads() ?? new Map();
+              const includeGlobal = contextMenuDispatcher?.hasGlobalPublicationTarget ?? false;
               await slashDispatcher.register(
                 token,
                 readyClient.user.id,
                 false,
                 extraPayloads,
                 extraGuildPayloads,
+                includeGlobal,
               );
             }
           }
@@ -347,12 +373,48 @@ export class SpraxiumApplication {
 
           resolve();
         } catch (error) {
-          await this.state.moduleLoader?.runShutdownHooks();
-          await client.destroy();
+          await runCleanupOnce();
           reject(error);
         }
-      });
+      };
+
+      const onTimeout = async (): Promise<void> => {
+        if (settled) return;
+        settled = true;
+        client.off('clientReady', onClientReady);
+
+        await runCleanupOnce();
+        reject(
+          new Error(
+            `Client did not receive READY within ${SpraxiumApplication.READY_TIMEOUT_MS / 1_000}s. Check your intents configuration and network connectivity.`,
+          ),
+        );
+      };
+
+      const timeout = setTimeout(() => {
+        void onTimeout();
+      }, SpraxiumApplication.READY_TIMEOUT_MS);
+
+      client.once('clientReady', onClientReady);
     });
+  }
+
+  private formatError(error: unknown): string {
+    try {
+      if (error instanceof Error) {
+        if (typeof error.stack === 'string' && error.stack.length > 0) return error.stack;
+        if (typeof error.message === 'string' && error.message.length > 0) return error.message;
+      }
+
+      const formatted = String(error);
+      return formatted.length > 0 ? formatted : 'Unknown error';
+    } catch {
+      try {
+        return Object.prototype.toString.call(error);
+      } catch {
+        return 'Unknown error';
+      }
+    }
   }
 
   private async loginAndAwaitReady(client: Client, token: string): Promise<void> {

@@ -1,5 +1,15 @@
 # @spraxium/i18n
 
+## Unreleased
+
+### Breaking Changes
+
+- `buildLocalizedV2()` now returns `Promise<V2ReplyPayload>`. Await it before passing the payload to Discord.
+
+### Fixes
+
+- Close replaced locale stores after pending operations finish. Clear the store registration on shutdown so the next startup can initialize its own store.
+
 ## 0.11.0
 
 ### Minor Changes

@@ -4,6 +4,7 @@ import { SCHEDULE_METADATA_KEYS } from '../../src/constants/metadata-keys.consta
 import type { AfterOnlineJobMetadata } from '../../src/interfaces/after-online-job-metadata.interface';
 import type { CronJobMetadata } from '../../src/interfaces/cron-job-metadata.interface';
 import type { IntervalJobMetadata } from '../../src/interfaces/interval-job-metadata.interface';
+import type { RunOnceJobMetadata } from '../../src/interfaces/run-once-job-metadata.interface';
 import type { TimeoutJobMetadata } from '../../src/interfaces/timeout-job-metadata.interface';
 import { ScheduleTester } from '../../src/testing/schedule.tester';
 
@@ -56,6 +57,12 @@ describe('ScheduleTester.run', () => {
     const svc = new ExampleService();
     await expect(ScheduleTester.run(svc, 'nonExistent')).rejects.toThrow();
   });
+
+  it('throws a clear error when called with a primitive target', async () => {
+    await expect(ScheduleTester.run(null as unknown as object, 'cronTask')).rejects.toThrow(
+      'is not a method on Object',
+    );
+  });
 });
 
 describe('ScheduleTester.discover', () => {
@@ -76,6 +83,32 @@ describe('ScheduleTester.discover', () => {
     expect(cron?.expression).toBe('* * * * *');
     expect(cron?.name).toBe('cron-task');
     expect(cron?.disabled).toBe(false);
+    expect(cron?.local).toBe(false);
+  });
+
+  it('returns an empty list for null or primitive targets', () => {
+    expect(ScheduleTester.discover(null as unknown as object)).toEqual([]);
+    expect(ScheduleTester.discover('not-an-object' as unknown as object)).toEqual([]);
+  });
+
+  it('discovers @RunOnce metadata with a cloned Date and local flag', () => {
+    const runAt = new Date('2027-06-01T12:00:00Z');
+    class OneShotService {
+      executeOnce() {}
+    }
+    Reflect.defineMetadata(
+      SCHEDULE_METADATA_KEYS.RUN_ONCE,
+      { date: runAt, name: 'once-job', local: true } satisfies RunOnceJobMetadata,
+      OneShotService.prototype,
+      'executeOnce',
+    );
+
+    const jobs = ScheduleTester.discover(OneShotService);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.type).toBe('run-once');
+    expect(jobs[0]?.runAt).toEqual(runAt);
+    expect(jobs[0]?.runAt).not.toBe(runAt);
+    expect(jobs[0]?.local).toBe(true);
   });
 });
 
