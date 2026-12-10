@@ -21,7 +21,7 @@ describe('plugin manifest writer', () => {
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'spraxium-plugin-package-'));
     corePackage = join(directory, 'core.package.json');
-    await writeFile(corePackage, JSON.stringify({ version: '0.11.0' }));
+    await writeFile(corePackage, JSON.stringify({ version: '0.12.0' }));
     await writeFile(
       join(directory, 'plugin.mjs'),
       `export default ${JSON.stringify({ id: packageName, manifest: baseManifest })};`,
@@ -46,11 +46,11 @@ describe('plugin manifest writer', () => {
   }
 
   it.each([
-    ['workspace:*', '0.11.0'],
-    ['workspace:^', '^0.11.0'],
-    ['workspace:~', '~0.11.0'],
+    ['workspace:*', '0.12.0'],
+    ['workspace:^', '^0.12.0'],
+    ['workspace:~', '~0.12.0'],
     ['workspace:^0.12.0', '^0.12.0'],
-    ['^0.11.0', '^0.11.0'],
+    ['^0.12.0', '^0.12.0'],
   ])('resolves %s to %s and writes to the exported path', async (range, expected) => {
     await writePackage(
       {
@@ -74,7 +74,7 @@ describe('plugin manifest writer', () => {
   it.each(['./plugin.mjs', { default: './plugin.mjs' }])(
     'accepts %j and writes the default manifest',
     async (entry) => {
-      await writePackage({ './spraxium-plugin': entry }, '^0.11.0');
+      await writePackage({ './spraxium-plugin': entry }, '^0.12.0');
       await writer.write(directory, corePackage);
 
       const output = await readFile(join(directory, 'dist/spraxium.plugin.json'), 'utf8');
@@ -87,7 +87,7 @@ describe('plugin manifest writer', () => {
     { id: packageName, manifest: { ...baseManifest, id: '@example/wrong' } },
   ])('rejects a plugin or manifest ID that differs from the package name', async (definition) => {
     await writeFile(join(directory, 'bad.mjs'), `export default ${JSON.stringify(definition)};`);
-    await writePackage({ './spraxium-plugin': './bad.mjs' }, '^0.11.0');
+    await writePackage({ './spraxium-plugin': './bad.mjs' }, '^0.12.0');
 
     await expect(writer.write(directory, corePackage)).rejects.toThrow('must use the package name');
   });
@@ -96,7 +96,7 @@ describe('plugin manifest writer', () => {
     const outDir = join(directory, 'custom');
     await mkdir(outDir);
     await writeFile(join(outDir, 'plugin.mjs'), await readFile(join(directory, 'plugin.mjs')));
-    await writePackage({ './spraxium-plugin': './dist/plugin.mjs' }, '^0.11.0');
+    await writePackage({ './spraxium-plugin': './dist/plugin.mjs' }, '^0.12.0');
 
     await writer.write(directory, corePackage, outDir);
 
@@ -105,12 +105,12 @@ describe('plugin manifest writer', () => {
   });
 
   it('fails clearly for missing or invalid exports', async () => {
-    await writePackage({}, '^0.11.0');
+    await writePackage({}, '^0.12.0');
     await expect(writer.write(directory, corePackage)).rejects.toThrow('Export ./spraxium-plugin');
 
     await writePackage(
       { './spraxium-plugin': './plugin.mjs', './spraxium.plugin.json': './../outside.json' },
-      '^0.11.0',
+      '^0.12.0',
     );
     await expect(writer.write(directory, corePackage)).rejects.toThrow('inside the package');
   });
