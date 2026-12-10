@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   release:
-    name: Version or publish stable
+    name: Version or stage stable packages
 
     permissions:
       contents: write
@@ -60,11 +60,12 @@ jobs:
       - name: Test
         run: pnpm run test
 
-      - name: Create Version PR or Publish
+      - name: Create version PR or stage packages
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm run version
           publish-script: pnpm run release
+          create-github-releases: false
           pr-title: "🚀 release(repo): bump package versions"
           commit-message: "🚀 release(repo): bump package versions"
         env:
@@ -72,7 +73,7 @@ jobs:
           HUSKY: "0"
 
   preview:
-    name: Publish preview to npm
+    name: Stage preview on npm
 
     if: startsWith(github.ref, 'refs/tags/preview-')
 
@@ -190,7 +191,7 @@ jobs:
 
           node -e "require('@spraxium/signal-client')"
 
-      - name: Publish next
+      - name: Stage packages for next
         run: |
           current="$(npm view @spraxium/core dist-tags.next --prefer-online)"
 
@@ -203,13 +204,13 @@ jobs:
             '
           fi
 
-          publish_package() {
+          stage_package() {
             local archive="$1" name="$2" current
 
             current="$(npm view "$name" dist-tags.next --prefer-online)"
 
             if [[ "$current" != "$PREVIEW_VERSION" ]]; then
-              npm publish "$archive" --tag next --access public --provenance
+              pnpm stage publish "$archive" --tag next --access public --provenance --no-git-checks
             fi
           }
 
@@ -221,10 +222,10 @@ jobs:
             if [[ "$name" == "@spraxium/core" ]]; then
               core_archive="$archive"
             else
-              publish_package "$archive" "$name"
+              stage_package "$archive" "$name"
             fi
           done
 
           test -n "$core_archive"
 
-          publish_package "$core_archive" @spraxium/core
+          stage_package "$core_archive" @spraxium/core
