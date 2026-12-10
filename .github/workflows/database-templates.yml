@@ -12,6 +12,8 @@ on:
       - 'packages/env/**'
       - 'packages/logger/**'
       - 'tests/database-templates/**'
+      - '!tests/database-templates/windows/**'
+      - 'tooling/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/database-templates.yml'
   pull_request:
@@ -23,6 +25,8 @@ on:
       - 'packages/env/**'
       - 'packages/logger/**'
       - 'tests/database-templates/**'
+      - '!tests/database-templates/windows/**'
+      - 'tooling/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/database-templates.yml'
 

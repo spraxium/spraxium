@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/typescript-5.7-3178c6?style=flat-square" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/typescript-5.7%2B-3178c6?style=flat-square" alt="TypeScript" />
   <img src="https://img.shields.io/badge/discord.js-14-5865f2?style=flat-square" alt="discord.js" />
   <img src="https://img.shields.io/badge/license-Apache_2.0-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/node-22%20%7C%2024%20%7C%2026-339933?style=flat-square" alt="Node.js" />
@@ -36,11 +36,14 @@ Runnable examples live in [apps/](./apps/). They are also used to test how the p
 
 | Package | Description |
 |---|---|
-| `@spraxium/core` | Application factory, DI container, lifecycle hooks, and the slash and prefix command pipeline |
-| `@spraxium/common` | Shared decorators (`@Injectable`, `@Module`, `@Global`) and base interfaces used across all packages |
+| `@spraxium/core` | Application factory, DI container, plugin runtime, sharding, lifecycle hooks, and the slash, prefix, and context menu command pipeline |
+| `@spraxium/common` | Shared decorators (`@Injectable`, `@Module`, `@Global`, `@ContextMenuCommand`) and base interfaces used across all packages |
 | `@spraxium/components` | Decorator-based system for Discord UI components: buttons, select menus, modals, embeds, and V2 container layouts |
-| [`@spraxium/rpc`](https://github.com/spraxium/rpc) | Calls from a backend to named handlers in your bot |
-| `@spraxium/http` | Deprecated. See the [RPC migration guide](https://spraxium.com/en/guide/rpc-http-migration). |
+| [`@spraxium/rpc`](https://github.com/spraxium/rpc) | Spraxium RPC plugin for handling typed remote calls from external backends inside your bot |
+| [`@spraxium/rpc-client`](https://github.com/spraxium/rpc) | Typed Node.js client for calling Spraxium RPC gateways from external backends and scripts |
+| [`@spraxium/rpc-server`](https://github.com/spraxium/rpc) | Standalone Node.js ConnectRPC server for exposing typed RPC handlers outside a bot process |
+| [`@spraxium/rpc-protocol`](https://github.com/spraxium/rpc) | Shared Protobuf definitions, error codes, and generated ConnectRPC wire types |
+| `@spraxium/http` | Deprecated (excluded from active releases). See the [RPC migration guide](https://spraxium.com/en/guide/rpc-http-migration). |
 | `@spraxium/i18n` | Internationalization with variable interpolation, plural resolution via `Intl.PluralRules`, and locale fallback |
 | `@spraxium/schedule` | Cron-based job scheduler with an optional Redis driver for distributed and sharded environments |
 | `@spraxium/signal` | Async unidirectional event signals dispatched through Discord webhooks with schema validation |
@@ -60,6 +63,10 @@ Spraxium uses Discord.js sharding. The RPC gateway runs in the manager process a
 - TypeScript 5.7 or newer
 - discord.js 14
 - `experimentalDecorators` and `emitDecoratorMetadata` enabled in `tsconfig.json`
+
+## Documentation
+
+Full guides, API references, and migration notes are available at [spraxium.com](https://spraxium.com/).
 
 ## Feedback and bug reports
 

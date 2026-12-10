@@ -7,12 +7,6 @@ vi.mock('@spraxium/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@spraxium/core')>();
   return {
     ...actual,
-    Logger: vi.fn().mockImplementation(() => ({
-      debug: vi.fn(),
-      warn: vi.fn(),
-      info: vi.fn(),
-      error: vi.fn(),
-    })),
     ModuleLoader: { instanceScanners: new Set() },
   };
 });
@@ -28,7 +22,6 @@ function makeRegistry() {
     boot: vi.fn(),
     ready: vi.fn(),
     shutdown: vi.fn(),
-    setDriver: vi.fn(),
   };
 }
 

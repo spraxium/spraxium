@@ -2,24 +2,29 @@
   "name": "@spraxium/core",
   "version": "0.11.0",
   "private": false,
-  "description": "Application factory, dependency injection container, lifecycle hooks and command pipeline for Spraxium bots",
+  "description": "Core framework for Spraxium Discord bots with modular DI, lifecycle hooks, sharding, guards, and slash, prefix, and context menu commands",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
+    "spraxium",
     "discord",
     "discord.js",
     "discord-bot",
-    "spraxium",
+    "bot-framework",
     "typescript",
-    "decorators",
     "dependency-injection",
-    "ioc-container",
+    "decorators",
     "slash-commands",
     "prefix-commands",
     "context-menu",
     "guards",
-    "lifecycle",
-    "application-factory",
-    "bot-framework",
-    "command-pipeline"
+    "sharding"
   ],
   "type": "module",
   "engines": {
@@ -62,7 +67,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/core"
   }
 }

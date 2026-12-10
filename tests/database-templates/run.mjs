@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { findPackageJSON } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabasePostInstallParser } from '../../packages/cli/src/service/database-post-install.parser.ts';
 import { DatabaseTemplateService } from '../../packages/cli/src/service/database-template.service.ts';
 import { FileSystem } from '../../packages/cli/src/service/file-system.service.ts';
 import { ModuleRegistrar } from '../../packages/cli/src/service/module-registrar.service.ts';
@@ -16,6 +18,13 @@ const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const generated = path.join(here, '.generated', runId);
 const service = new DatabaseTemplateService();
 const registrar = new ModuleRegistrar(new FileSystem());
+const postInstall = new DatabasePostInstallParser();
+const tools = new Map([
+  ['drizzle-kit', 'drizzle-kit'],
+  ['mikro-orm', '@mikro-orm/cli'],
+  ['prisma', 'prisma'],
+  ['typeorm', 'typeorm'],
+]);
 const index = await service.loadIndex(root);
 const results = [];
 const filter = process.env.ORM_FILTER;
@@ -38,6 +47,18 @@ function run(cwd, executable, args, env = {}) {
       `${executable} ${args.join(' ')}\n${result.error ?? ''}\n${result.stdout}\n${result.stderr}`,
     );
   return result.stdout;
+}
+
+async function runDatabaseTool(cwd, tool, args, env) {
+  const packageName = tools.get(tool);
+  if (!packageName) throw new Error(`Unsupported database tool: ${tool}`);
+
+  const directory = path.join(here, 'node_modules', packageName);
+  const { bin } = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
+  const entry = typeof bin === 'string' ? bin : bin?.[tool];
+  if (!entry) throw new Error(`${packageName} does not expose the ${tool} binary`);
+
+  return run(cwd, process.execPath, [path.join(directory, entry), ...args], env);
 }
 
 async function dbEnvironment(db, cwd, orm) {
@@ -69,28 +90,18 @@ async function dbEnvironment(db, cwd, orm) {
   return { DATABASE_URL: url.href };
 }
 
-await mkdir(generated, { recursive: true });
-await mkdir(path.join(here, 'node_modules/@spraxium'), { recursive: true });
+const modules = path.join(generated, 'node_modules');
+await mkdir(path.join(modules, '@spraxium'), { recursive: true });
 for (const pkg of ['common', 'core', 'env', 'logger']) {
-  try {
-    await symlink(
-      path.join(root, 'packages', pkg),
-      path.join(here, 'node_modules/@spraxium', pkg),
-      'junction',
-    );
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-  }
+  await symlink(path.join(root, 'packages', pkg), path.join(modules, '@spraxium', pkg), 'junction');
 }
-try {
-  await symlink(
-    path.join(root, 'packages/core/node_modules/discord.js'),
-    path.join(here, 'node_modules/discord.js'),
-    'junction',
-  );
-} catch (error) {
-  if (error.code !== 'EEXIST') throw error;
-}
+const discordPackage = findPackageJSON(
+  'discord.js',
+  pathToFileURL(path.join(root, 'packages/core/package.json')),
+);
+if (!discordPackage)
+  throw new Error('Install the framework dependencies before running the database templates');
+await symlink(path.dirname(discordPackage), path.join(modules, 'discord.js'), 'junction');
 
 for (const orm of index)
   for (const db of orm.databases) {
@@ -148,18 +159,21 @@ for (const orm of index)
       );
       await writeFile(path.join(cwd, 'src/main.ts'), databaseProbe(orm.id));
       const env = await dbEnvironment(db.id, cwd, orm.id);
+      const appEnv = { ...env, DISCORD_TOKEN: ['fixture', 'x'.repeat(24), 'x'.repeat(28)].join('.') };
       await writeFile(
         path.join(cwd, '.env'),
-        Object.entries(env)
+        Object.entries(appEnv)
           .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
           .join('\n'),
       );
       result.passed.push('scaffold');
       for (const command of db.postInstall) {
-        const [launcher, tool, ...args] = command.split(' ');
-        assert.equal(launcher, 'npx');
-        assert.equal(tool, 'prisma');
-        run(cwd, process.execPath, [path.join(here, 'node_modules/prisma/build/index.js'), ...args], env);
+        const invocation = postInstall.parse(command);
+        if (invocation?.bin !== 'npx' || !invocation.args[0]) {
+          throw new Error(`Expected a local database tool in post-install command: ${command}`);
+        }
+        const [tool, ...args] = invocation.args;
+        await runDatabaseTool(cwd, tool, args, env);
       }
       // Include external ORM config files in type checking, too.
       const tsconfig = JSON.parse(await readFile(path.join(cwd, 'tsconfig.json'), 'utf8'));
@@ -185,40 +199,21 @@ for (const orm of index)
         result.reason = 'No disposable database URL supplied';
       } else {
         if (orm.id === 'prisma')
-          run(
-            cwd,
-            process.execPath,
-            [path.join(here, 'node_modules/prisma/build/index.js'), 'migrate', 'dev', '--name', 'init'],
-            env,
-          );
-        if (orm.id === 'drizzle')
-          run(
-            cwd,
-            process.execPath,
-            [path.join(here, 'node_modules/drizzle-kit/bin.cjs'), 'push', '--force'],
-            env,
-          );
+          await runDatabaseTool(cwd, 'prisma', ['migrate', 'dev', '--name', 'init'], env);
+        if (orm.id === 'drizzle') await runDatabaseTool(cwd, 'drizzle-kit', ['push', '--force'], env);
         if (orm.id === 'mikro-orm') {
-          run(
-            cwd,
-            process.execPath,
-            [path.join(here, 'node_modules/@mikro-orm/cli/cli.js'), 'migration:create', '--initial'],
-            env,
-          );
-          run(
-            cwd,
-            process.execPath,
-            [path.join(here, 'node_modules/@mikro-orm/cli/cli.js'), 'migration:up'],
-            env,
-          );
+          await runDatabaseTool(cwd, 'mikro-orm', ['migration:create', '--initial'], env);
+          await runDatabaseTool(cwd, 'mikro-orm', ['migration:up'], env);
         }
         result.passed.push('migrations');
+        const probeEnv = { DISCORD_CLIENT_ID: undefined };
+        for (const key of Object.keys(appEnv)) probeEnv[key] = undefined;
         for (const args of [
           ['--import', loader, 'src/main.ts'],
           [cli, 'start'],
         ]) {
           const stdout = run(cwd, process.execPath, args, {
-            ...env,
+            ...probeEnv,
             NODE_ENV: args[0] === cli ? 'production' : 'development',
           });
           assert.match(stdout, /CRUD_OK/);
@@ -235,5 +230,6 @@ for (const orm of index)
     console.log(`${result.status.toUpperCase()} ${name}`);
     await writeFile(path.join(here, 'results.json'), JSON.stringify({ runId, results }, null, 2));
   }
+if (results.length === 0) throw new Error(`No database templates matched ORM_FILTER=${filter}`);
 console.table(results.map(({ name, status, passed }) => ({ name, status, checks: passed.length })));
 if (results.some((result) => result.status !== 'passed')) process.exitCode = 1;

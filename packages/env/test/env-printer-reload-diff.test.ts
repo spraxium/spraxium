@@ -1,15 +1,7 @@
 import * as spraxiumLogger from '@spraxium/logger';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { FieldValidationResult } from '../src/interfaces';
 import { EnvPrinter } from '../src/printer/env.printer';
-
-/**
- * Tests for Phase 2.3 - `EnvPrinter.printReloadDiff()` is now invoked by
- * `EnvValidator.waitForEnvFix()` after a successful hot-reload. This file
- * covers the printer's output contract at the unit level; the integration
- * (printer being called from the validator) is verified by building the
- * package and by manual hot-reload smoke testing.
- */
 
 function buildResult(
   envKey: string,
@@ -33,7 +25,7 @@ function buildResult(
 }
 
 describe('EnvPrinter.printReloadDiff', () => {
-  let logSpy: ReturnType<typeof vi.spyOn>;
+  let logSpy: MockInstance<typeof spraxiumLogger.nativeLog>;
 
   beforeEach(() => {
     logSpy = vi.spyOn(spraxiumLogger, 'nativeLog').mockImplementation(() => {});

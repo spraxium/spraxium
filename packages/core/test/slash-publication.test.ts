@@ -133,4 +133,40 @@ describe('slash publication', () => {
       /project-relative folder/,
     );
   });
+
+  it('validates 64-bit snowflake guild ID limits before REST registration', async () => {
+    const maxSnowflake = '18446744073709551615';
+    const overflowSnowflake = '18446744073709551616';
+
+    class MaxSlash {}
+    class OverflowSlash {}
+
+    SlashCommand({ name: 'max', description: 'Max', guild: maxSnowflake })(MaxSlash);
+    SlashCommand({ name: 'overflow', description: 'Overflow', guild: overflowSnowflake })(OverflowSlash);
+
+    const put = vi.spyOn(REST.prototype, 'put').mockResolvedValue([]);
+
+    const validRegistry = new SlashRegistry();
+    validRegistry.registerCommand(MaxSlash);
+    validRegistry.configurePublishing({ guilds: [maxSnowflake] });
+    expect(validRegistry.publicationPlan().find('max', maxSnowflake)?.ctor).toBe(MaxSlash);
+
+    const overflowConfigRegistry = new SlashRegistry();
+    overflowConfigRegistry.registerCommand(MaxSlash);
+    expect(() => overflowConfigRegistry.configurePublishing({ guilds: [overflowSnowflake] })).toThrow(
+      /valid 64-bit Discord guild IDs as strings/,
+    );
+    expect(() =>
+      overflowConfigRegistry.configurePublishing({ guilds: [Number(FIRST_GUILD) as unknown as string] }),
+    ).toThrow(/valid 64-bit Discord guild IDs as strings/);
+
+    const overflowDecoratorRegistry = new SlashRegistry();
+    overflowDecoratorRegistry.registerCommand(OverflowSlash);
+    const registrar = new SlashRegistrar(overflowDecoratorRegistry);
+    await expect(registrar.register('mock-token', '323456789012345678')).rejects.toThrow(
+      /invalid guild ID.*64-bit/,
+    );
+
+    expect(put).not.toHaveBeenCalled();
+  });
 });

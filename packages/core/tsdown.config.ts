@@ -1,11 +1,11 @@
 import { defineConfig } from 'tsdown';
 
-export default defineConfig({
+export default defineConfig(({ watch }) => ({
   entry: ['src/index.ts'],
   format: ['esm'],
   fixedExtension: false,
   dts: true,
-  clean: true,
+  clean: !watch,
   sourcemap: true,
   hash: false,
-});
+}));

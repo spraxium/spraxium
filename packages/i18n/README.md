@@ -1,8 +1,8 @@
 # @spraxium/i18n
 
-`@spraxium/i18n` provides a full internationalization solution for Spraxium bots. Translation files are organized by locale code, loaded through configurable loaders (file system by default), and stored in an in-memory or custom store. The `I18nService` resolves the correct translation string for a given key and locale, handles variable interpolation with a lightweight `{{variable}}` syntax, and delegates plural selection to the native `Intl.PluralRules` API for accurate results across all languages with no additional dependencies.
+`@spraxium/i18n` provides an internationalization plugin for Spraxium bots. JSON translation files are organized by reference and locale code, loaded from disk by `ReferenceLoader`, and flattened into `LocaleRegistry` at boot. User and guild locale preferences are stored in `MemoryStore` by default or in any custom `I18nStore` registered through `I18nStoreRegistry`. `I18nService` resolves translations synchronously (`t`, `tp`) or per user/guild (`tUser`, `tpUser`), handles `{{variable}}` interpolation, respects `fallbackLocales`, and delegates plural selection to `Intl.PluralRules` or custom `pluralRules`.
 
-The package also provides first-class helpers for the Discord localization API: `buildSlashLocalizations`, `buildChoiceLocalizations`, and `buildOptionLocalizations` generate the locale map objects that Discord expects for slash command names and descriptions. `LocalizedEmbedBuilder` extends Discord.js's embed builder to resolve translation keys inline, making it easy to send fully localized responses without manually calling `I18nService` for every field.
+The package also provides Discord localization helpers (`buildSlashLocalizations`, `buildOptionLocalizations`, `buildChoiceLocalizations`) and optional `@spraxium/components` localization builders (`buildLocalizedButton`, `buildLocalizedSelect`, `buildLocalizedModal`, `buildLocalizedEmbed`, `buildLocalizedV2`).
 
 ## Installation
 
@@ -21,10 +21,12 @@ export class GreetService {
   constructor(private readonly i18n: I18nService) {}
 
   greet(locale: string, name: string): string {
-    return this.i18n.t('greet.hello', locale, { name });
+    return this.i18n.t('commands.greet.hello', locale, { name });
   }
 }
 ```
+
+`locales/commands/en-US.json`:
 
 ```json
 {
@@ -42,7 +44,7 @@ export default defineConfig({
   plugins: {
     '@spraxium/i18n': {
       defaultLocale: 'en-US',
-      references: [{ name: 'commands', path: './locales' }],
+      references: [{ name: 'commands', path: './locales/commands' }],
       fallbackLocales: {
         'pt-PT': ['pt-BR'],
       },
@@ -53,7 +55,7 @@ export default defineConfig({
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/i18n) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Locales](https://discord.com/developers/docs/reference#locales) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/i18n) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Locales](https://discord.com/developers/docs/reference#locales) · [i18n Guide](https://spraxium.com/en/guide/i18n-overview)
 
 ## License
 

@@ -1,5 +1,5 @@
-﻿import type { EnvFieldError } from '../validator/validation.error';
-import type { EnvFieldMeta } from './env-field.interface';
+import type { EnvFieldError } from '../validator/env-field.error';
+import type { EnvFieldMeta } from './env-field-meta.interface';
 
 export interface FieldValidationResult {
   meta: EnvFieldMeta;

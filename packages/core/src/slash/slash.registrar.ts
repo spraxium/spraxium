@@ -33,12 +33,15 @@ export class SlashRegistrar {
     force = false,
     extraPayloads: Array<RESTPostAPIApplicationCommandsJSONBody> = [],
     extraGuildPayloads: Map<string, Array<RESTPostAPIApplicationCommandsJSONBody>> = new Map(),
+    includeGlobalDestination = false,
   ): Promise<void> {
     const destinations = new Map<string | null, Array<RESTPostAPIApplicationCommandsJSONBody>>();
-    if (extraPayloads.length > 0) destinations.set(null, [...extraPayloads]);
+    if (includeGlobalDestination || extraPayloads.length > 0) {
+      destinations.set(null, [...extraPayloads]);
+    }
 
     for (const [guildId, payloads] of extraGuildPayloads) {
-      if (payloads.length > 0) destinations.set(guildId, [...payloads]);
+      destinations.set(guildId, [...payloads]);
     }
 
     for (const [guildId, commands] of this.registry.publicationPlan().entries()) {

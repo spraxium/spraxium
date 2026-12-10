@@ -1,18 +1,16 @@
-import type { SpraxiumLoggerConfig } from '@spraxium/core';
+import type { SpraxiumLoggerConfig } from '@spraxium/logger';
 
 export const loggerConfig: SpraxiumLoggerConfig = {
   maskTokens: true,
   commandLogging: true,
   levels: [
     { name: 'http', color: 'blueBright' },
-    { name: 'nathantgm', color: 'magentaBright' },
     { name: 'database', color: 'magentaBright' },
   ],
   discord: {
     type: 'channel',
-    webhookUrl: process.env.LOGGER_DISCORD_WEBHOOK_URL,
-    levels: ['error', 'warn', 'command', 'nathantgm'],
-    channelId: '1462519588775395429',
+    levels: ['error', 'warn', 'command'],
+    channelId: process.env.LOGGER_DISCORD_CHANNEL_ID ?? '',
     embed: {
       description: '{{message}}',
       timestamp: true,

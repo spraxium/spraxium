@@ -3,7 +3,7 @@ import type { I18nStore } from '../interfaces/i18n-store.interface';
 /**
  * In-memory locale preference store.
  * Preferences are lost on restart. Use as default fallback
- * or for testing , users should provide their own store for persistence.
+ * or for testing; provide a persistent store in production.
  */
 export class MemoryStore implements I18nStore {
   private readonly users = new Map<string, string>();
@@ -25,5 +25,18 @@ export class MemoryStore implements I18nStore {
 
   async setGuild(guildId: string, locale: string): Promise<void> {
     this.guilds.set(guildId, locale);
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    this.users.delete(userId);
+  }
+
+  async deleteGuild(guildId: string): Promise<void> {
+    this.guilds.delete(guildId);
+  }
+
+  close(): void {
+    this.users.clear();
+    this.guilds.clear();
   }
 }

@@ -1,4 +1,4 @@
-﻿import type { EnvOptions } from '../interfaces/env-options.interface';
+import type { EnvOptions } from '../interfaces/env-options.interface';
 import { MetadataHelper } from '../utils/metadata.util';
 
 export type { EnvOptions };
@@ -12,8 +12,12 @@ export function Env(envKey: string, options?: EnvOptions): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
     meta.envKey = envKey;
-    meta.secret = options?.secret ?? true;
-    if (options?.default !== undefined) {
+
+    if (!meta.secretLocked) {
+      meta.secret = options?.secret ?? true;
+    }
+
+    if (options?.default !== undefined && !meta.defaultExplicit) {
       meta.defaultValue = String(options.default);
       meta.optional = true;
     }

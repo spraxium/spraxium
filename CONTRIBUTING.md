@@ -25,12 +25,12 @@ Please read and follow our [Code of Conduct](./CODE_OF_CONDUCT.md). We expect al
 **Prerequisites:**
 
 - Node.js 22.23.4+, 24.22.1+, or 26.12.1+ within the respective major release line
-- [pnpm](https://pnpm.io/) 11.25.0, as pinned in `package.json`
+- pnpm 12.23.0, as pinned in `package.json`. [pnpm](https://pnpm.io/)
 
 **Setup:**
 
 ```bash
-git clone https://github.com/spacelaxy/spraxium.git
+git clone https://github.com/spraxium/spraxium.git
 cd spraxium
 pnpm install
 ```
@@ -47,27 +47,34 @@ pnpm build
 pnpm test
 ```
 
+Run `pnpm run typecheck` after the build to check both package source and test files. To build an individual plugin and its workspace dependencies, use `pnpm --filter @spraxium/components... run build`.
+
+### Database templates
+
+The integration suite generates every database template, runs the migrations, and checks CRUD in development and production. It has a separate npm lockfile for its test drivers. Build the framework and follow the suite's setup for Docker or Windows. [Database template tests](tests/database-templates/README.md)
+
 ---
 
 ## Project Structure
 
 ```
 spraxium/
-├── packages/         # Core framework packages (@spraxium/*)
+├── packages/         # Core framework packages (@spraxium/*; packages/http is deprecated and excluded)
 │   ├── core/
-│   ├── http/
 │   ├── common/
+│   ├── components/
 │   └── ...
-├── apps/
-│   └── sandbox/      # Local development sandbox (not published)
-└── docs/             # Documentation site
+├── apps/             # Runnable example bots and local development sandbox (not published)
+│   └── sandbox/
+├── templates/        # CLI project, schematic, and database templates
+└── tests/            # Cross-package integration and database template test suites
 ```
 
-Each package under `packages/` is independently publishable. When working on a package, navigate into it directly or use pnpm filters:
+Active packages under `packages/` are published together as a fixed version group via Changesets (with `packages/http` excluded as deprecated). Documentation lives in a separate repository at [spraxium/docs](https://github.com/spraxium/docs). When working on a package, navigate into it directly or use pnpm filters:
 
 ```bash
-pnpm --filter @spraxium/http build
-pnpm --filter @spraxium/http test
+pnpm --filter @spraxium/components... run build
+pnpm --filter @spraxium/components test
 ```
 
 ---
@@ -83,7 +90,7 @@ pnpm --filter @spraxium/http test
    ```
 5. **Run type checks:**
    ```bash
-   pnpm --filter ./packages/* exec tsc --noEmit
+   pnpm run typecheck
    ```
 6. **Commit** following the convention below
 7. **Open a pull request** against `main`
@@ -113,15 +120,15 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 | 🚀 | `release` | Release / version bump |
 | 💥 | `breaking` | Breaking change (use alongside another type) |
 
-**Scope** is the package name (e.g. `http`, `core`, `i18n`) or `repo` for monorepo-level changes.
+**Scope** is the package name (e.g. `components`, `core`, `i18n`) or `repo` for monorepo-level changes.
 
 **Examples:**
 
 ```
-✨ feat(http): add rate limit per route configuration
+✨ feat(components): add support for select menu defaults
 🐛 fix(core): resolve lifecycle hook ordering on shutdown
 📝 docs(repo): add contributing guide
-🔧 chore(http): update hono to v4.7
+🔧 chore(cli): update the TypeScript compiler
 ⚡️ perf(core): lazy-instantiate services on first use
 ```
 

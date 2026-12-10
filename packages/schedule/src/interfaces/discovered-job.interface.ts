@@ -5,6 +5,8 @@ export interface DiscoveredJob {
   type: JobType;
   expression?: string;
   intervalMs?: number;
+  runAt?: Date;
   name?: string;
   disabled: boolean;
+  local?: boolean;
 }

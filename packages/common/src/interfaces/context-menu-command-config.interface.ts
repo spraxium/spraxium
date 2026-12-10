@@ -19,10 +19,13 @@ export interface ContextMenuCommandConfig {
   type: ContextMenuCommandType;
 
   /**
-   * If set, the command is registered as a guild command in this guild
-   * instead of globally. Useful for testing.
+   * If set, registers the command exclusively in this guild ID.
+   * Cannot be combined with `scope`.
    */
   guild?: string;
+
+  /** Forces a global registration when the application defaults to guild commands. */
+  scope?: 'global';
 
   /**
    * Whether the command is allowed in DMs. Defaults to `true`.

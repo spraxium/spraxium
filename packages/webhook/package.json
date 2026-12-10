@@ -2,20 +2,25 @@
   "name": "@spraxium/webhook",
   "version": "0.11.0",
   "private": false,
-  "description": "Decorator-based Discord webhook management for Spraxium bots with a rich send API",
+  "description": "Decorator-based Discord webhook registry and sender for Spraxium bots supporting embeds, files, threads, and message components",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
+    "spraxium",
     "discord",
     "discord.js",
     "discord-bot",
-    "spraxium",
     "typescript",
-    "decorators",
-    "webhook",
     "discord-webhook",
-    "webhook-management",
-    "send-webhook",
-    "bot-framework",
-    "rich-embeds"
+    "webhooks",
+    "decorators",
+    "embeds"
   ],
   "type": "module",
   "engines": {
@@ -35,13 +40,13 @@
     "./spraxium.plugin.json": "./dist/spraxium.plugin.json"
   },
   "scripts": {
-    "build": "tsdown && node ../core/write-plugin-manifest.mjs",
+    "build": "tsdown",
     "dev": "tsdown --watch",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "biome check src/"
   },
   "dependencies": {
-    "@spraxium/logger": "workspace:*",
     "reflect-metadata": "^0.2.2"
   },
   "peerDependencies": {
@@ -57,13 +62,14 @@
     "@types/node": "22.20.5",
     "discord.js": "^14.28.1",
     "tsdown": "^0.23.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   },
   "files": ["dist"],
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/webhook"
   }
 }

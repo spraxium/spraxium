@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,14 +15,18 @@ let temporary: string;
 beforeAll(async () => {
   temporary = await realpath(tmpdir());
   directory = await mkdtemp(path.join(temporary, 'spraxium-signal-di-'));
+  await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
+  await symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'junction');
   await build({
     config: path.join(root, 'tsdown.config.ts'),
     cwd: root,
     outDir: directory,
-    silent: true,
+    clean: false,
+    logLevel: 'silent',
   });
-  await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
-  await symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'junction');
+
+  const manifest = await readFile(path.join(directory, 'spraxium.plugin.json'), 'utf8');
+  expect(JSON.parse(manifest)).toMatchObject({ id: '@spraxium/signal' });
 }, 60000);
 
 afterAll(async () => {

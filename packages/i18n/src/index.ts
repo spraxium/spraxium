@@ -4,7 +4,7 @@ export { I18nService } from './service';
 export { LocaleRegistry } from './registry';
 export { LocaleInterpolator, LocaleResolver, PluralResolver } from './resolvers';
 export { ReferenceLoader } from './loaders';
-export { MemoryStore, I18nStoreRegistry } from './stores';
+export { MemoryStore, I18nStoreRegistry, type I18nStoreRegistrationOptions } from './stores';
 export {
   buildChoiceLocalizations,
   buildOptionLocalizations,
@@ -33,4 +33,7 @@ export type {
   BuildLocalizedModalOptions,
   BuildLocalizedEmbedOptions,
   BuildLocalizedV2Options,
+  LocalizedV2Service,
+  ComponentConstructor,
+  ComponentsTargetConstructor,
 } from './helpers';

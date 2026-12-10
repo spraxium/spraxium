@@ -98,7 +98,7 @@ export class DailyReportsService {
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/webhook) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Webhooks](https://discord.com/developers/docs/resources/webhook) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/webhook) · [GitHub](https://github.com/spraxium/spraxium) · [Discord Webhooks](https://discord.com/developers/docs/resources/webhook) · [Webhook Guide](https://spraxium.com/en/guide/webhook-overview)
 
 ## License
 

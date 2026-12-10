@@ -2,20 +2,26 @@
   "name": "@spraxium/signal-client",
   "version": "0.11.0",
   "private": false,
-  "description": "Lightweight signal envelope builder and webhook sender with zero external dependencies",
+  "description": "Zero-dependency client for signing and sending Spraxium signal envelopes to Discord webhooks from any Node.js service with retry fallbacks",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
+    "spraxium",
     "discord",
     "discord-bot",
-    "spraxium",
     "typescript",
+    "nodejs",
     "signals",
     "signal-client",
-    "webhook-sender",
-    "event-envelope",
-    "lightweight",
-    "zero-dependencies",
-    "bot-framework",
-    "pub-sub"
+    "discord-webhook",
+    "pub-sub",
+    "zero-dependencies"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -46,7 +52,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/signal-client"
   }
 }

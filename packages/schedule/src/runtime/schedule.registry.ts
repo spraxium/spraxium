@@ -1,16 +1,17 @@
 import { Inject, Injectable, Optional, ReadonlyContainer } from '@spraxium/common';
-import { ConfigurationException, ModuleLoader } from '@spraxium/core';
+import { ModuleLoader } from '@spraxium/core';
 import { logger } from '@spraxium/logger';
 
 import { MESSAGES } from '../constants/messages.constant';
 import { MemoryDriver } from '../drivers/memory.driver';
 import type { JobEntry } from '../interfaces/job-entry.interface';
 import type { JobStatus } from '../interfaces/job-status.interface';
+import type { ScheduleConfig } from '../interfaces/schedule-config.interface';
 import type { ScheduleDriver } from '../interfaces/schedule-driver.interface';
 import { JobMetadataReader } from '../metadata/job-metadata.reader';
 import { SCHEDULE_CONFIG } from '../schedule-config.token';
-import type { ScheduleConfig } from '../interfaces/schedule-config.interface';
 import { CronParser } from '../utils/cron.parser';
+import { ErrorFormatter } from '../utils/error-formatter.util';
 import { ScheduleValidator } from '../validation/schedule.validator';
 import { JobExecutor } from './job.executor';
 import { JobScanner } from './job.scanner';
@@ -38,13 +39,6 @@ export class ScheduleRegistry {
     @Optional() @Inject(ReadonlyContainer) private readonly container?: ReadonlyContainer,
   ) {
     ModuleLoader.instanceScanners.add(this.scannerFn);
-  }
-
-  setDriver(driver: ScheduleDriver): void {
-    if (this.bootPromise || this.closing)
-      throw new ConfigurationException({ key: 'schedule.driver', reason: 'Set the driver before boot' });
-    ScheduleValidator.driver(driver);
-    this.driver = driver;
   }
 
   boot(): Promise<void> {
@@ -86,7 +80,7 @@ export class ScheduleRegistry {
       logger.warn(MESSAGES.JOB_NOT_FOUND_RESUME(name));
       return;
     }
-    if (job.running || this.closing) return;
+    if (job.running || this.closing || this.scheduler.isConsumed(job)) return;
     job.paused = false;
     this.start(job, false);
     if (job.running) logger.debug(MESSAGES.JOB_RESUMED(name));
@@ -133,8 +127,15 @@ export class ScheduleRegistry {
     if (this.scope && scope && this.scope !== scope) return;
 
     this.scope ??= scope;
-    for (const job of this.scanner.scan(instance)) {
-      if (this.booted) this.start(job);
+    try {
+      for (const job of this.scanner.scan(instance)) {
+        if (this.booted) this.start(job);
+      }
+    } catch (error) {
+      if (!this.booted) {
+        ModuleLoader.instanceScanners.delete(this.scannerFn);
+      }
+      throw error;
     }
   }
 
@@ -149,10 +150,11 @@ export class ScheduleRegistry {
     this.driver = config.driver ?? this.driver;
     ScheduleValidator.driver(this.driver);
     this.disabled = config.disableAll ?? false;
+    this.scanner.configure(config.timezone);
     this.scheduler.configure(config.timezone);
     for (const job of this.jobs.values()) {
-      if (job.type === 'cron') {
-        CronParser.validate(job.expression ?? '', job.timezone ?? config.timezone);
+      if (job.type === 'cron' && job.timezone === undefined && config.timezone !== undefined) {
+        CronParser.validate(job.expression ?? '', config.timezone);
       }
     }
     if (this.disabled) {
@@ -173,7 +175,7 @@ export class ScheduleRegistry {
       try {
         await this.driver.destroy();
       } catch (cleanupError) {
-        logger.error(String(cleanupError));
+        logger.error(ErrorFormatter.format(cleanupError));
       }
       this.driverInitialized = false;
       throw error;
@@ -206,6 +208,12 @@ export class ScheduleRegistry {
       expression: job.expression,
       intervalMs: job.intervalMs,
       running: job.running,
+      paused: job.paused ?? false,
+      disabled: job.disabled,
+      timezone: job.timezone ?? this.config?.timezone,
+      runAt: job.runAt ? new Date(job.runAt) : undefined,
+      runOnInit: job.runOnInit,
+      local: job.local ?? false,
       executing: job.executing ?? false,
       runCount: job.runCount,
       lastRun: job.lastRun ? new Date(job.lastRun) : undefined,

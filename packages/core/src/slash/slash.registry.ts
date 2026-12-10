@@ -21,6 +21,7 @@ export class SlashRegistry {
   private readonly commands = new Map<Constructor, ResolvedSlashCommand>();
   private plan?: SlashPublicationPlan;
   private publishingConfig?: SlashPublishingConfig;
+  private knownCommands?: ReadonlySet<Constructor>;
   private readonly handlers: Array<ResolvedSlashHandler> = [];
   private readonly autocompleteHandlers = new Map<Constructor, Map<string, ResolvedAutocompleteHandler>>();
 
@@ -74,13 +75,19 @@ export class SlashRegistry {
     this.autocompleteHandlers.set(command.ctor, options);
   }
 
-  public configurePublishing(config?: SlashPublishingConfig): void {
-    this.plan = new SlashPublicationPlan(this.commands, config);
+  public configurePublishing(config?: SlashPublishingConfig, knownCommands?: ReadonlySet<Constructor>): void {
+    this.plan = new SlashPublicationPlan(this.commands, config, process.cwd(), knownCommands);
     this.publishingConfig = config;
+    this.knownCommands = knownCommands;
   }
 
   public publicationPlan(): SlashPublicationPlan {
-    this.plan ??= new SlashPublicationPlan(this.commands, this.publishingConfig);
+    this.plan ??= new SlashPublicationPlan(
+      this.commands,
+      this.publishingConfig,
+      process.cwd(),
+      this.knownCommands,
+    );
     return this.plan;
   }
 

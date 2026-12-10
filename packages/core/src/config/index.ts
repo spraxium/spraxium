@@ -19,4 +19,5 @@ export type { PluginSchema } from './interfaces/plugin-schema.interface';
 export type { PluginConfigMap } from './types/plugin-config-map.type';
 export type { PluginOptionsFromDefinition } from './types/plugin-options-from-definition.type';
 export type { PluginOptions } from './types/plugin-options.type';
+export type { PackagePluginManifest } from './interfaces/package-plugin-manifest.interface';
 export type { PluginManifest } from './interfaces/plugin-manifest.interface';

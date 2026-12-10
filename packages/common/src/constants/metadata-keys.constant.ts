@@ -33,6 +33,7 @@ export const METADATA_KEYS = {
   SLASH_AUTOCOMPLETE_HANDLER: 'spraxium:slash_autocomplete_handler',
 
   CONTEXT_MENU_COMMAND: 'spraxium:context_menu_command',
+  CONTEXT_MENU_COMMAND_SOURCE: 'spraxium:context_menu_command_source',
   CONTEXT_MENU_COMMAND_HANDLER: 'spraxium:context_menu_command_handler',
 
   DEFER: 'spraxium:defer',

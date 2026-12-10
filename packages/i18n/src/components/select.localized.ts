@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { COMPONENT_METADATA_KEYS, SelectRenderer } from '@spraxium/components';
 import type {
   AnySelectBuilder,
   SelectComponentMeta,
@@ -9,19 +8,22 @@ import type {
   SpraxiumContext,
 } from '@spraxium/components';
 import type { ActionRowBuilder } from 'discord.js';
+import { ComponentsRuntime } from './components-runtime';
+import type { ComponentConstructor } from './types/component-constructor.type';
 import { resolveKey } from './utils';
 
-// biome-ignore lint/suspicious/noExplicitAny: generic class constructor
-type AnyConstructor = new (...args: Array<any>) => object;
+const DISCORD_CUSTOM_ID_MAX_LENGTH = 100;
 
 /**
  * Resolves select menu i18n keys for the given locale.
+ * Omits `placeholder` when the key does not resolve so spreading onto metadata preserves fallbacks.
  *
  * @example
  * const overrides = resolveSelectI18n({ placeholder: 'select.placeholder' }, 'pt-BR');
  */
 export function resolveSelectI18n(keys: SelectI18nKeys, locale: string): { placeholder?: string } {
-  return { placeholder: resolveKey(keys.placeholder, locale) };
+  const placeholder = resolveKey(keys.placeholder, locale);
+  return placeholder !== undefined ? { placeholder } : {};
 }
 
 /**
@@ -42,18 +44,81 @@ export function resolveSelectOptionI18n(option: SelectOptionConfig, locale: stri
 
 export interface BuildLocalizedSelectOptions {
   /** Class decorated with a select decorator (`@StringSelect`, `@UserSelect`, etc.). */
-  selectClass: AnyConstructor;
+  selectClass: ComponentConstructor;
   /** Discord locale string, e.g. `'pt-BR'`. */
   locale: string;
   /** Runtime data forwarded to `dynamicOptions(data)` when present. */
   data?: unknown;
-  /** Optional flow context — appends `~contextId` to the select's `customId`. */
+  /** Optional flow context — encodes `~ctx:<contextId>` on the select's `customId`. */
   context?: SpraxiumContext<unknown>;
 }
 
+/** Builds localized select menu action rows from select component classes. */
+class LocalizedSelectRowBuilder {
+  async build(options: BuildLocalizedSelectOptions): Promise<ActionRowBuilder<AnySelectBuilder>> {
+    const { COMPONENT_METADATA_KEYS, SelectRenderer, joinCustomId } = ComponentsRuntime.require();
+    const { selectClass: SelectClass, locale, data, context } = options;
+
+    const meta = Reflect.getMetadata(COMPONENT_METADATA_KEYS.SELECT_COMPONENT, SelectClass) as
+      | SelectComponentMeta
+      | undefined;
+
+    if (!meta) {
+      throw new Error(`[spraxium/i18n] ${SelectClass.name} is not decorated with a select decorator.`);
+    }
+
+    const metaCopy: SelectComponentMeta = { ...meta };
+
+    if (metaCopy.i18n) {
+      const placeholderOverride = resolveKey(metaCopy.i18n.placeholder, locale);
+      if (placeholderOverride !== undefined) metaCopy.placeholder = placeholderOverride;
+    }
+
+    const rawOptions = await this.resolveOptions(
+      SelectClass,
+      metaCopy,
+      data,
+      COMPONENT_METADATA_KEYS.SELECT_OPTIONS_LIST,
+    );
+    const localizedOptions: Array<SelectOptionConfig> = [];
+
+    for (const option of rawOptions) {
+      localizedOptions.push(resolveSelectOptionI18n(option, locale));
+    }
+
+    if (context) {
+      const customId = joinCustomId(metaCopy.customId, { contextId: context.id });
+      if (customId.length > DISCORD_CUSTOM_ID_MAX_LENGTH) {
+        throw new Error(
+          `[spraxium/i18n] Select "${SelectClass.name}" custom ID with context exceeds Discord's ${DISCORD_CUSTOM_ID_MAX_LENGTH}-character limit (${customId.length}).`,
+        );
+      }
+      metaCopy.customId = customId;
+    }
+
+    return new SelectRenderer().renderRow(metaCopy, localizedOptions) as ActionRowBuilder<AnySelectBuilder>;
+  }
+
+  private async resolveOptions(
+    SelectClass: ComponentConstructor,
+    meta: SelectComponentMeta,
+    data: unknown,
+    optionsListKey: string,
+  ): Promise<ReadonlyArray<SelectOptionConfig>> {
+    if (meta.dynamicOptions && data !== undefined) {
+      return await meta.dynamicOptions(data);
+    }
+
+    return (Reflect.getMetadata(optionsListKey, SelectClass) as Array<SelectOptionConfig> | undefined) ?? [];
+  }
+}
+
+const localizedSelectRowBuilder = new LocalizedSelectRowBuilder();
+
 /**
  * Builds a select menu action row with i18n keys resolved for the given locale.
- * Applies translations to the placeholder and to each static option's label/description.
+ * Applies translations to the placeholder and to each option's label/description
+ * (both static `@SelectOption` entries and options returned by `dynamicOptions(data)`).
  *
  * @example
  * const row = await buildLocalizedSelect({ selectClass: LanguageSelect, locale });
@@ -61,42 +126,10 @@ export interface BuildLocalizedSelectOptions {
  * // With dynamic options data:
  * const row = await buildLocalizedSelect({ selectClass: GuildSelect, locale, data: { userId } });
  */
-export async function buildLocalizedSelect({
-  selectClass: SelectClass,
-  locale,
-  data,
-  context,
-}: BuildLocalizedSelectOptions): Promise<ActionRowBuilder<AnySelectBuilder>> {
-  const meta = Reflect.getOwnMetadata(COMPONENT_METADATA_KEYS.SELECT_COMPONENT, SelectClass) as
-    | SelectComponentMeta
-    | undefined;
-
-  if (!meta) {
-    throw new Error(`[i18n] ${SelectClass.name} is not decorated with a select decorator.`);
-  }
-
-  const metaCopy = { ...meta };
-
-  if (metaCopy.i18n) {
-    const placeholderOverride = resolveKey(metaCopy.i18n.placeholder, locale);
-    if (placeholderOverride !== undefined) metaCopy.placeholder = placeholderOverride;
-  }
-
-  let options: Array<SelectOptionConfig> = [];
-
-  if (metaCopy.dynamicOptions && data !== undefined) {
-    options = await metaCopy.dynamicOptions(data);
-  } else {
-    const staticOptions: Array<SelectOptionConfig> =
-      Reflect.getOwnMetadata(COMPONENT_METADATA_KEYS.SELECT_OPTIONS_LIST, SelectClass) ?? [];
-    options = staticOptions.map((opt) => resolveSelectOptionI18n(opt, locale));
-  }
-
-  if (context) {
-    metaCopy.customId = `${metaCopy.customId}~${context.id}`;
-  }
-
-  return new SelectRenderer().renderRow(metaCopy, options) as ActionRowBuilder<AnySelectBuilder>;
+export async function buildLocalizedSelect(
+  options: BuildLocalizedSelectOptions,
+): Promise<ActionRowBuilder<AnySelectBuilder>> {
+  return localizedSelectRowBuilder.build(options);
 }
 
 export type { SelectI18nKeys, SelectOptionI18nKeys };

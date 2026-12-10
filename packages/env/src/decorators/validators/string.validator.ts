@@ -1,15 +1,20 @@
-﻿import { MESSAGES } from '../../constants/messages.constant';
 import { MetadataHelper } from '../../utils/metadata.util';
+import { BuiltInValidationRule } from '../../validator/built-in-validation.rule';
+import { StringValueValidator } from './string-value.validator';
+
+const validator = new StringValueValidator();
 
 /** Validates that the environment variable is a non-empty string. */
 export function IsString(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'IsString',
-      type: 'string',
-      validate: (value) => (typeof value === 'string' ? null : MESSAGES.EXPECTED_STRING),
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'IsString',
+        type: 'string',
+        validate: (value) => validator.validateNonEmpty(value),
+      }),
+    );
   };
 }
 
@@ -17,14 +22,12 @@ export function IsString(): PropertyDecorator {
 export function MinLength(min: number): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'MinLength',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (value.length < min) return MESSAGES.MIN_LENGTH(min, value.length);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'MinLength',
+        validate: (value) => validator.validateMinLength(value, min),
+      }),
+    );
   };
 }
 
@@ -32,32 +35,33 @@ export function MinLength(min: number): PropertyDecorator {
 export function MaxLength(max: number): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'MaxLength',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (value.length > max) return MESSAGES.MAX_LENGTH(max, value.length);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'MaxLength',
+        validate: (value) => validator.validateMaxLength(value, max),
+      }),
+    );
   };
 }
 
 /**
  * Validates that the string value matches the given regular expression.
+ * Uses an internal RegExp clone so the caller's `pattern.lastIndex` is never mutated.
  * @param pattern The pattern to test against.
  * @param message Optional custom failure message.
  */
 export function Matches(pattern: RegExp, message?: string): PropertyDecorator {
+  const compiled = new RegExp(pattern.source, pattern.flags);
+  const patternLabel = String(pattern);
+
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
-      name: 'Matches',
-      validate: (value) => {
-        if (typeof value !== 'string') return MESSAGES.EXPECTED_STRING;
-        if (!pattern.test(value)) return message ?? MESSAGES.MATCHES(String(pattern), value);
-        return null;
-      },
-    });
+    meta.rules.unshift(
+      new BuiltInValidationRule({
+        name: 'Matches',
+        validate: (value, context) =>
+          validator.validatePattern(value, compiled, patternLabel, message, context?.secret),
+      }),
+    );
   };
 }

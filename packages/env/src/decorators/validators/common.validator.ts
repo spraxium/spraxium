@@ -1,7 +1,7 @@
-﻿import { MESSAGES } from '../../constants/messages.constant';
+import { MESSAGES } from '../../constants/messages.constant';
 import { MetadataHelper } from '../../utils/metadata.util';
 
-/** Marks the field as optional; absent or empty values will not cause a validation error. */
+/** Marks the field as optional; absent values will not cause a validation error. */
 export function IsOptional(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
@@ -9,11 +9,12 @@ export function IsOptional(): PropertyDecorator {
   };
 }
 
-/** Masks the value in the startup log, regardless of the `@Env()` secret option. */
+/** Masks the value in startup logs and error diagnostics, regardless of `@Env({ secret })`. */
 export function Secret(): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
     meta.secret = true;
+    meta.secretLocked = true;
   };
 }
 
@@ -22,6 +23,7 @@ export function Default(value: string | number | boolean): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
     meta.defaultValue = String(value);
+    meta.defaultExplicit = true;
     meta.optional = true;
   };
 }
@@ -30,7 +32,7 @@ export function Default(value: string | number | boolean): PropertyDecorator {
 export function Transform(fn: (value: unknown) => unknown): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({ name: 'Transform', transform: fn });
+    meta.rules.unshift({ name: 'Transform', transform: fn });
   };
 }
 
@@ -38,7 +40,7 @@ export function Transform(fn: (value: unknown) => unknown): PropertyDecorator {
 export function Validate(fn: (value: unknown) => boolean | string): PropertyDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     const meta = MetadataHelper.getOrCreateFieldMeta(target, String(propertyKey));
-    meta.rules.push({
+    meta.rules.unshift({
       name: 'Validate',
       validate: (value) => {
         const result = fn(value);

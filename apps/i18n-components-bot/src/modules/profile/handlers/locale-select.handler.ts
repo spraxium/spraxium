@@ -12,7 +12,7 @@ export class LocaleSelectHandler {
     const selectedLocale = interaction.values[0];
     await this.i18n.setUserLocale(interaction.user.id, selectedLocale);
 
-    const done = this.i18n.t(selectedLocale, 'commands.profile.description');
+    const done = this.i18n.t('commands.profile.description', selectedLocale);
 
     await interaction.reply({
       content: `✅ Locale set to \`${selectedLocale}\`. ${done}`,

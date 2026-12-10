@@ -3,5 +3,6 @@ export interface IntervalJobMetadata {
   name?: string;
   runOnInit?: boolean;
   disabled?: boolean;
+  local?: boolean;
   description?: string;
 }

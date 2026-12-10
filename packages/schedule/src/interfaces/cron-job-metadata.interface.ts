@@ -4,5 +4,6 @@ export interface CronJobMetadata {
   runOnInit?: boolean;
   disabled?: boolean;
   timezone?: string;
+  local?: boolean;
   description?: string;
 }

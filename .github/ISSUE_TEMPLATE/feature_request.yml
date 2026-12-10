@@ -20,11 +20,11 @@ body:
         - "@spraxium/cli"
         - "@spraxium/env"
         - "@spraxium/i18n"
-        - "@spraxium/analytics"
+        - "@spraxium/logger"
         - "@spraxium/schedule"
         - "@spraxium/signal"
         - "@spraxium/signal-client"
-        - "@spraxium/testing"
+        - "@spraxium/webhook"
         - "New package"
         - "Not sure"
     validations:

@@ -1,8 +1,6 @@
-import { Injectable } from '@spraxium/common';
 import { SignalListener, OnSignal } from '@spraxium/signal';
 import type { SignalEnvelope } from '@spraxium/signal';
 
-@Injectable()
 @SignalListener()
 export class {{pascalName}}Signal {
   @OnSignal('{{kebabName}}.update')

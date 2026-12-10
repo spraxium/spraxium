@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { RedisClientFactory } from '../../src/drivers/redis-client.factory';
 
 const { redisConstructor, client } = vi.hoisted(() => {
-  const client = { connect: vi.fn(), disconnect: vi.fn(), set: vi.fn(), eval: vi.fn() };
+  const client = { connect: vi.fn(), disconnect: vi.fn(), set: vi.fn(), eval: vi.fn(), on: vi.fn() };
   class RedisClientMock {
     connect = client.connect;
     disconnect = client.disconnect;
     set = client.set;
     eval = client.eval;
+    on = client.on;
   }
   return { client, redisConstructor: vi.fn(RedisClientMock) };
 });
@@ -55,6 +56,14 @@ describe('RedisClientFactory', () => {
         maxRetriesPerRequest: null,
       }),
     );
+  });
+
+  it('attaches an error listener to the Redis client', async () => {
+    client.on.mockClear();
+    await new RedisClientFactory().create({});
+    expect(client.on).toHaveBeenCalledWith('error', expect.any(Function));
+    const listener = client.on.mock.calls[0]?.[1] as ((error: unknown) => void) | undefined;
+    expect(() => listener?.(new Error('redis down'))).not.toThrow();
   });
 
   it.each([

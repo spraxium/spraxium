@@ -21,7 +21,8 @@ logger.info('Bot is starting');
 // Named instance: prefixes every line with [Gateway]
 const gateway = new Logger('Gateway');
 gateway.info('Shard connected');
-gateway.error('Connection dropped', { shardId: 2 });
+gateway.error('Connection dropped');
+gateway.log('error', 'Connection dropped', { shardId: 2 });
 ```
 
 ## Configuration
@@ -46,7 +47,7 @@ Logger.configure({
 | `maskTokens` | `boolean` | `true` | Replace Discord bot token patterns with `[REDACTED]` before any transport receives the entry |
 | `commandLogging` | `boolean` | `false` | Register a listener that logs every slash command execution |
 | `levels` | `CustomLogLevel[]` | `[]` | Custom log levels to register alongside the built-in set |
-| `discord` | `DiscordTransportConfig` |: | Attach a Discord webhook or channel transport |
+| `discord` | `DiscordTransportConfig` | `undefined` | Attach a Discord webhook or channel transport |
 | `timestampFormat` | `TimestampFormat` | `'default'` | Controls how the timestamp prefix is rendered |
 | `timestampLocale` | `string` | `'en-US'` | BCP 47 locale tag for time formatting |
 
@@ -59,29 +60,30 @@ Logger.configure({
 
 ## Log Methods
 
-Every `Logger` instance exposes the following methods. All accept an optional `metadata` object as the last argument.
+Every `Logger` instance exposes shortcut methods for built-in levels (`info`, `success`, `warn`, `error`, `debug`) taking a message string, plus `log(level, message, metadata?)` for arbitrary levels and structured metadata:
 
 ```typescript
 gateway.info('Ready');
 gateway.success('Shard reconnected');
-gateway.warn('Rate limit approaching', { remaining: 2 });
-gateway.error('Unhandled exception', { stack: err.stack });
-gateway.debug('Raw payload', { payload });
+gateway.warn('Rate limit approaching');
+gateway.error('Unhandled exception');
+gateway.debug('Debug trace');
 
-// Generic: pass any level name, including custom ones
+// Generic: pass any level name (including built-in or custom ones) with optional metadata
+gateway.log('warn', 'Rate limit approaching', { remaining: 2 });
 gateway.log('verbose', 'Detailed trace', { id: 42 });
 
-// Raw output: bypasses prefix formatting
+// Raw output: bypasses transports and prefix formatting
 gateway.raw('Plain line with no prefix');
 ```
 
 ## Child Loggers
 
-`child(name)` creates a new `Logger` whose context is `Parent > Child`, useful for sub-services:
+`child(name)` creates a new `Logger` with `name` as its context label, useful for deriving dedicated loggers for sub-services:
 
 ```typescript
 const db = new Logger('Database');
-const query = db.child('Query');  // context: "Database > Query"
+const query = db.child('Query');  // context: "Query"
 query.info('Executing SELECT ...');
 ```
 
@@ -219,7 +221,7 @@ const transports = Logger.getTransports();
 
 ## Links
 
-[npm](https://www.npmjs.com/package/@spraxium/logger) · [GitHub](https://github.com/spraxium/spraxium) · [Documentation](https://spraxium.com)
+[npm](https://www.npmjs.com/package/@spraxium/logger) · [GitHub](https://github.com/spraxium/spraxium) · [Logger Guide](https://spraxium.com/en/guide/logger-overview)
 
 ## License
 

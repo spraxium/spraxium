@@ -2,23 +2,27 @@
   "name": "@spraxium/schedule",
   "version": "0.11.0",
   "private": false,
-  "description": "Cron-based job scheduler with optional Redis driver for distributed and sharded environments",
+  "description": "Decorator-based cron, interval, timeout, and one-shot job scheduler for Spraxium bots with optional Redis locking for sharded deployments",
+  "homepage": "https://spraxium.com/",
+  "bugs": {
+    "url": "https://github.com/spraxium/spraxium/issues"
+  },
+  "author": {
+    "name": "Spacelaxy",
+    "url": "https://github.com/spacelaxy"
+  },
   "keywords": [
+    "spraxium",
     "discord",
     "discord.js",
     "discord-bot",
-    "spraxium",
     "typescript",
-    "decorators",
     "cron",
-    "scheduler",
-    "cron-job",
-    "task-scheduling",
+    "job-scheduler",
+    "scheduled-tasks",
     "redis",
-    "distributed",
-    "sharding",
-    "bot-framework",
-    "jobs"
+    "distributed-lock",
+    "decorators"
   ],
   "type": "module",
   "engines": {
@@ -38,7 +42,7 @@
     "./spraxium.plugin.json": "./dist/spraxium.plugin.json"
   },
   "scripts": {
-    "build": "tsdown && node ../core/write-plugin-manifest.mjs",
+    "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest run"
   },
@@ -49,7 +53,7 @@
   },
   "peerDependencies": {
     "@spraxium/common": "workspace:*",
-    "@spraxium/core": "workspace:*",
+    "@spraxium/core": "workspace:^",
     "@spraxium/logger": "workspace:*",
     "ioredis": ">=5.0.0"
   },
@@ -71,7 +75,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spraxium/spraxium",
+    "url": "git+https://github.com/spraxium/spraxium.git",
     "directory": "packages/schedule"
   }
 }

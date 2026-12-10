@@ -40,13 +40,16 @@ export class DevCommand extends BaseCommand {
       throw new Error(MessageConstant.DEV_NO_MAIN);
     }
 
+    const baseEnv: NodeJS.ProcessEnv = { ...process.env };
+    const initialNodeEnv = process.env.NODE_ENV;
+
     await this.pluginTypes.sync(cwd);
     const config = await this.configReader.readDevConfig(cwd);
     const entrypoint = config.entrypoint ? path.resolve(cwd, config.entrypoint) : main;
 
     const childEnv: NodeJS.ProcessEnv = {
-      ...process.env,
-      NODE_ENV: process.env.NODE_ENV ?? 'development',
+      ...baseEnv,
+      ...(initialNodeEnv === undefined ? { NODE_ENV: 'development' } : {}),
       SPRAXIUM_LAUNCHER_PID: String(process.pid),
     };
     if (opts.forceUnlock) childEnv.SPRAXIUM_FORCE_UNLOCK = '1';
@@ -78,6 +81,7 @@ export class DevCommand extends BaseCommand {
       child = execa(process.execPath, ['--enable-source-maps', '--import', swcLoaderHref, entrypoint], {
         stdio: 'inherit',
         env: childEnv,
+        extendEnv: false,
         reject: false,
       });
 

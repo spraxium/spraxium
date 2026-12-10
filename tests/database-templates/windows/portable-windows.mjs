@@ -1,6 +1,6 @@
 // Optional local test infrastructure. Does not install Windows services.
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
+import { closeSync, openSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,7 +10,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { createConnection } from 'mysql2/promise';
 import { Client } from 'pg';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(here, '.generated', `servers-${Date.now()}`);
 const mysqlBase = process.env.ORM_MYSQL_BASEDIR;
 if (!mysqlBase) throw new Error('Set ORM_MYSQL_BASEDIR to the extracted official MySQL Windows ZIP');
@@ -20,8 +20,6 @@ const mysqlData = path.join(directory, 'mysql');
 const passwordFile = path.join(directory, 'postgres-password');
 await writeFile(passwordFile, 'template-test');
 const mysqld = path.join(mysqlBase, 'bin/mysqld.exe');
-const pgLog = createWriteStream(path.join(directory, 'postgres.log'));
-const mysqlLog = createWriteStream(path.join(directory, 'mysql.log'));
 let pgProcess;
 let mysqlProcess;
 let mongo;
@@ -31,6 +29,15 @@ function command(bin, args) {
   const result = spawnSync(bin, args, { windowsHide: true, encoding: 'utf8', timeout: 120_000 });
   if (result.status !== 0)
     throw new Error(`${bin}: ${result.error ?? ''}\n${result.stdout}\n${result.stderr}`);
+}
+
+function startServer(bin, args, logPath) {
+  const log = openSync(logPath, 'w');
+  try {
+    return spawn(bin, args, { stdio: ['ignore', log, log], windowsHide: true });
+  } finally {
+    closeSync(log);
+  }
 }
 
 async function waitFor(connect) {
@@ -58,9 +65,11 @@ try {
     '--encoding=UTF8',
     '--locale=C',
   ]);
-  pgProcess = spawn(postgres, ['-D', pgData, '-p', '55437', '-h', '127.0.0.1'], { windowsHide: true });
-  pgProcess.stdout.pipe(pgLog);
-  pgProcess.stderr.pipe(pgLog);
+  pgProcess = startServer(
+    postgres,
+    ['-D', pgData, '-p', '55437', '-h', '127.0.0.1'],
+    path.join(directory, 'postgres.log'),
+  );
   const postgresUrl = 'postgresql://spraxium:template-test@127.0.0.1:55437/postgres';
   await waitFor(async () => {
     const client = new Client({ connectionString: postgresUrl });
@@ -78,7 +87,7 @@ try {
     `--basedir=${mysqlBase}`,
     `--datadir=${mysqlData}`,
   ]);
-  mysqlProcess = spawn(
+  mysqlProcess = startServer(
     mysqld,
     [
       '--no-defaults',
@@ -89,10 +98,8 @@ try {
       '--mysqlx=OFF',
       '--console',
     ],
-    { windowsHide: true },
+    path.join(directory, 'mysql.log'),
   );
-  mysqlProcess.stdout.pipe(mysqlLog);
-  mysqlProcess.stderr.pipe(mysqlLog);
   await waitFor(async () => {
     const connection = await createConnection(mysqlUrl);
     await connection.end();
@@ -137,6 +144,4 @@ try {
     }
   }
   if (pgProcess) command(pg_ctl, ['-D', pgData, 'stop', '-m', 'fast', '-w']);
-  pgLog.end();
-  mysqlLog.end();
 }

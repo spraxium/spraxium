@@ -13,7 +13,11 @@ import { ScheduleRegistry } from '../../src/runtime/schedule.registry';
 
 describe('Schedule lifecycle regressions', () => {
   let registry: ScheduleRegistry;
-  let options: ScheduleConfig;
+
+  async function configureRegistry(config: ScheduleConfig): Promise<void> {
+    await registry.shutdown();
+    registry = new ScheduleRegistry(config);
+  }
 
   function register(key: string, metadata: object, fn = vi.fn(), scope?: ModuleLoader) {
     const prototype = { task: fn };
@@ -26,9 +30,8 @@ describe('Schedule lifecycle regressions', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
-    options = {};
     ModuleLoader.instanceScanners.clear();
-    registry = new ScheduleRegistry(options);
+    registry = new ScheduleRegistry();
   });
 
   afterEach(async () => {
@@ -53,7 +56,7 @@ describe('Schedule lifecycle regressions', () => {
   });
 
   it('applies disableAll to ready and manual execution too', async () => {
-    Object.assign(options, { disableAll: true });
+    await configureRegistry({ disableAll: true });
     const fn = register(SCHEDULE_METADATA_KEYS.AFTER_ONLINE, { ms: 0, name: 'online' });
     await registry.boot();
     await registry.ready();
@@ -115,10 +118,12 @@ describe('Schedule lifecycle regressions', () => {
       acquireLock: vi.fn().mockRejectedValue(new Error('Redis unavailable')),
       releaseLock: vi.fn().mockResolvedValue(undefined),
     };
-    registry.setDriver(driver);
-    register(SCHEDULE_METADATA_KEYS.INTERVAL, { ms: 1000, name: 'redis' });
+    await configureRegistry({ driver });
+    const fn = register(SCHEDULE_METADATA_KEYS.INTERVAL, { ms: 1000, name: 'redis' });
     await registry.boot();
     await expect(registry.runNow('redis')).resolves.toBeUndefined();
+    expect(driver.acquireLock).toHaveBeenCalledOnce();
+    expect(fn).not.toHaveBeenCalled();
   });
 
   it('does not execute a disabled job manually', async () => {
@@ -216,7 +221,7 @@ describe('Schedule lifecycle regressions', () => {
   });
 
   it('uses global timezone and lets per-job timezone override it', async () => {
-    Object.assign(options, { timezone: 'America/Sao_Paulo' });
+    await configureRegistry({ timezone: 'America/Sao_Paulo' });
     register(SCHEDULE_METADATA_KEYS.CRON, { expression: '0 0 * * *', name: 'global' });
     register(SCHEDULE_METADATA_KEYS.CRON, { expression: '0 0 * * *', name: 'utc', timezone: 'UTC' });
     await registry.boot();
@@ -240,11 +245,13 @@ describe('Schedule lifecycle regressions', () => {
       acquired = resolve;
     });
     const releaseLock = vi.fn().mockResolvedValue(undefined);
-    registry.setDriver({
-      init: async () => {},
-      destroy: async () => {},
-      acquireLock: () => lock,
-      releaseLock,
+    await configureRegistry({
+      driver: {
+        init: async () => {},
+        destroy: async () => {},
+        acquireLock: () => lock,
+        releaseLock,
+      },
     });
     const fn = register(SCHEDULE_METADATA_KEYS.INTERVAL, { ms: 100, name: 'acquiring' });
     await registry.boot();
@@ -261,11 +268,13 @@ describe('Schedule lifecycle regressions', () => {
     const lock = new Promise<boolean>((resolve) => {
       acquired = resolve;
     });
-    registry.setDriver({
-      init: async () => {},
-      destroy: async () => {},
-      acquireLock: () => lock,
-      releaseLock: async () => {},
+    await configureRegistry({
+      driver: {
+        init: async () => {},
+        destroy: async () => {},
+        acquireLock: () => lock,
+        releaseLock: async () => {},
+      },
     });
     const fn = register(SCHEDULE_METADATA_KEYS.INTERVAL, { ms: 10, name: 'acquiring' });
     await registry.boot();
@@ -283,17 +292,19 @@ describe('Schedule lifecycle regressions', () => {
       finish = resolve;
     });
     const acquireLock = vi.fn().mockResolvedValue(true);
-    registry.setDriver({
-      init: async () => {},
-      acquireLock,
-      releaseLock: async () => {
-        events.push('released');
-      },
-      destroy: async () => {
-        events.push('destroyed');
+    await configureRegistry({
+      defaultLockTtlMs: 900,
+      driver: {
+        init: async () => {},
+        acquireLock,
+        releaseLock: async () => {
+          events.push('released');
+        },
+        destroy: async () => {
+          events.push('destroyed');
+        },
       },
     });
-    Object.assign(options, { defaultLockTtlMs: 900 });
     register(
       SCHEDULE_METADATA_KEYS.INTERVAL,
       { ms: 10, name: 'drain' },
@@ -313,14 +324,16 @@ describe('Schedule lifecycle regressions', () => {
 
   it('renews slow distributed jobs and stops renewal after releasing the lock', async () => {
     const renewLock = vi.fn().mockResolvedValue(true);
-    registry.setDriver({
-      init: async () => {},
-      destroy: async () => {},
-      acquireLock: async () => true,
-      releaseLock: async () => {},
-      renewLock,
+    await configureRegistry({
+      defaultLockTtlMs: 90,
+      driver: {
+        init: async () => {},
+        destroy: async () => {},
+        acquireLock: async () => true,
+        releaseLock: async () => {},
+        renewLock,
+      },
     });
-    Object.assign(options, { defaultLockTtlMs: 90 });
     register(
       SCHEDULE_METADATA_KEYS.TIMEOUT,
       { ms: 0, name: 'lease' },
@@ -337,14 +350,16 @@ describe('Schedule lifecycle regressions', () => {
   it('contains renewal and release failures and keeps later jobs working', async () => {
     const releaseLock = vi.fn().mockRejectedValue(new Error('release failed'));
     const renewLock = vi.fn().mockRejectedValue(new Error('renewal failed'));
-    registry.setDriver({
-      init: async () => {},
-      destroy: async () => {},
-      acquireLock: async () => true,
-      releaseLock,
-      renewLock,
+    await configureRegistry({
+      defaultLockTtlMs: 30,
+      driver: {
+        init: async () => {},
+        destroy: async () => {},
+        acquireLock: async () => true,
+        releaseLock,
+        renewLock,
+      },
     });
-    Object.assign(options, { defaultLockTtlMs: 30 });
     const fn = register(
       SCHEDULE_METADATA_KEYS.INTERVAL,
       { ms: 100, name: 'errors' },
@@ -357,19 +372,21 @@ describe('Schedule lifecycle regressions', () => {
     expect(releaseLock).toHaveBeenCalledTimes(2);
   });
 
-  it('cleans up a failed initialization, permits retry and forbids swapping a booted driver', async () => {
+  it('cleans up a failed initialization and retries the configured driver', async () => {
+    const init = vi.fn().mockRejectedValueOnce(new Error('connect failed')).mockResolvedValue(undefined);
     const destroy = vi.fn().mockResolvedValue(undefined);
     const driver: ScheduleDriver = {
-      init: vi.fn().mockRejectedValueOnce(new Error('connect failed')).mockResolvedValue(undefined),
+      init,
       destroy,
       acquireLock: async () => true,
       releaseLock: async () => {},
     };
-    registry.setDriver(driver);
+    await configureRegistry({ driver });
     await expect(registry.boot()).rejects.toThrow('connect failed');
     expect(destroy).toHaveBeenCalledTimes(1);
     await registry.boot();
-    expect(() => registry.setDriver(driver)).toThrow();
+    await registry.boot();
+    expect(init).toHaveBeenCalledTimes(2);
     await registry.shutdown();
     expect(destroy).toHaveBeenCalledTimes(2);
   });
@@ -380,11 +397,13 @@ describe('Schedule lifecycle regressions', () => {
       finish = resolve;
     });
     const destroy = vi.fn().mockResolvedValue(undefined);
-    registry.setDriver({
-      init: () => pending,
-      destroy,
-      acquireLock: async () => true,
-      releaseLock: async () => {},
+    await configureRegistry({
+      driver: {
+        init: () => pending,
+        destroy,
+        acquireLock: async () => true,
+        releaseLock: async () => {},
+      },
     });
     const fn = register(SCHEDULE_METADATA_KEYS.INTERVAL, { ms: 10, name: 'race', runOnInit: true });
     const boot = registry.boot();
@@ -399,11 +418,13 @@ describe('Schedule lifecycle regressions', () => {
 
   it('does not make a completed shutdown destroy the driver again', async () => {
     const destroy = vi.fn().mockResolvedValue(undefined);
-    registry.setDriver({
-      init: async () => {},
-      destroy,
-      acquireLock: async () => true,
-      releaseLock: async () => {},
+    await configureRegistry({
+      driver: {
+        init: async () => {},
+        destroy,
+        acquireLock: async () => true,
+        releaseLock: async () => {},
+      },
     });
     await registry.boot();
     await registry.shutdown();

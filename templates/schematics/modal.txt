@@ -13,6 +13,6 @@ export class {{pascalName}}ModalHandler {
     interaction: ModalSubmitInteraction,
     @Field('input') input: string,
   ): Promise<void> {
-    await interaction.reply({ content: `Received: ${input}`, ephemeral: true });
+    await interaction.reply({ content: `Received: ${input}`, flags: 'Ephemeral' });
   }
 }

@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node", "vitest/globals"]
+  },
+  "include": [
+    "packages/*/test/**/*.ts",
+    "packages/*/tsdown.config.ts",
+    "packages/*/vitest.config.ts",
+    "tooling/**/*.ts",
+    "commitlint.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["packages/http", "node_modules", "**/dist"]
+}

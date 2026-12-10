@@ -21,4 +21,7 @@ export type {
   BuildLocalizedModalOptions,
   BuildLocalizedEmbedOptions,
   BuildLocalizedV2Options,
+  LocalizedV2Service,
+  ComponentConstructor,
+  ComponentsTargetConstructor,
 } from '../components';
