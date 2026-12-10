@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/components",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Decorator-based Discord UI components for Spraxium bots, including buttons, select menus, modals, embeds, Components V2, and flow context",
   "homepage": "https://spraxium.com/",

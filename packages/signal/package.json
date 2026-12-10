@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/signal",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Signed one-way event signals for Spraxium bots delivered over Discord webhooks with Zod schema validation and replay protection",
   "homepage": "https://spraxium.com/",

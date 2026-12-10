@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/cli",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "CLI for scaffolding Spraxium Discord bots, generating modules and components, syncing plugin types, and running dev or production builds",
   "homepage": "https://spraxium.com/",

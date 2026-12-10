@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/schedule",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Decorator-based cron, interval, timeout, and one-shot job scheduler for Spraxium bots with optional Redis locking for sharded deployments",
   "homepage": "https://spraxium.com/",

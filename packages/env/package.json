@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/env",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Type-safe environment variable loading and startup validation using TypeScript decorators with Discord-specific validators",
   "homepage": "https://spraxium.com/",

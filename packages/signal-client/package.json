@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/signal-client",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Zero-dependency client for signing and sending Spraxium signal envelopes to Discord webhooks from any Node.js service with retry fallbacks",
   "homepage": "https://spraxium.com/",

@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/logger",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Structured console and Discord logging for Spraxium bots with custom levels, token masking, and ASCII tables",
   "homepage": "https://spraxium.com/",

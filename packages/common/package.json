@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/common",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Shared decorators, metadata keys, and TypeScript interfaces for building modular Spraxium Discord bots and plugins",
   "homepage": "https://spraxium.com/",

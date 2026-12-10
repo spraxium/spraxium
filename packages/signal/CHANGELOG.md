@@ -1,5 +1,14 @@
 # @spraxium/signal
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [2b431c0]
+  - @spraxium/core@0.12.0
+  - @spraxium/common@0.12.0
+  - @spraxium/logger@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

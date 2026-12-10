@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/webhook",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Decorator-based Discord webhook registry and sender for Spraxium bots supporting embeds, files, threads, and message components",
   "homepage": "https://spraxium.com/",

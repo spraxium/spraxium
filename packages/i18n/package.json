@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/i18n",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Internationalization plugin for Spraxium bots with locale fallbacks, variable interpolation, Intl.PluralRules pluralization, and Discord command/component localization",
   "homepage": "https://spraxium.com/",

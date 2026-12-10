@@ -1,6 +1,6 @@
 {
   "name": "@spraxium/core",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": false,
   "description": "Core framework for Spraxium Discord bots with modular DI, lifecycle hooks, sharding, guards, and slash, prefix, and context menu commands",
   "homepage": "https://spraxium.com/",
