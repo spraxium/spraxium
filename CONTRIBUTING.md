@@ -97,6 +97,14 @@ pnpm --filter @spraxium/components test
 
 ---
 
+## npm Releases
+
+Changesets opens a version pull request for the active packages. Merging it runs the Release workflow, which submits the packages to npm staging through Trusted Publishing. Preview tags such as `preview-1.0.0-dev.2` submit the verified archives with the `next` dist-tag.
+
+Review and approve the package group in npm's **Staged Packages** tab with 2FA. Approve dependencies before their dependents. Stable versions become available under `latest`, and preview versions under `next`, after approval. For previews, approve Core last so tools that follow Core's `next` tag can install the full group.
+
+Each npm package needs a GitHub Actions trusted publisher for `spraxium/spraxium` with the workflow filename `release.yml`. The staging permission is sufficient. Stable Git tags identify the staged commit. Review the approved packages on npm before announcing the release.
+
 ## Commit Convention
 
 We use [Conventional Commits](https://www.conventionalcommits.org/):
