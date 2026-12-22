@@ -1,5 +1,12 @@
 # @spraxium/core
 
+## 0.12.1
+
+### Patch Changes
+
+- @spraxium/common@0.12.1
+  - @spraxium/logger@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes
