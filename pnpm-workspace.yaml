@@ -16,8 +16,8 @@ allowBuilds:
 
 overrides:
   '@types/node': 22.20.5
-  "glob@>=9.0.0 <=14.0.1": ^14.0.4
-  vite: ^8.0.0
+  "glob@>=9.0.0 <=14.0.1": 14.0.9
+  vite: 8.4.5
   "js-yaml@>=4.0.0 <4.3.2": ^4.3.2
   defu: ^6.1.7
   postcss: ^8.5.26
@@ -30,4 +30,4 @@ overrides:
   "esbuild@>=0.27.3 <0.28.1": ^0.28.2
   better-sqlite3: 13.2.0
   uuid: ^11.1.1
-  ws: ^8.20.1
+  ws: 8.23.4

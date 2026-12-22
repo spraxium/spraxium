@@ -91,7 +91,7 @@
         {
           "id": "mysql",
           "label": "MySQL",
-          "runtimePackages": ["drizzle-orm@^0.45.4", "mysql2@^3.24.6", "dotenv@^18.0.10"],
+          "runtimePackages": ["drizzle-orm@^0.45.4", "mysql2@^3.27.0", "dotenv@^18.0.10"],
           "devPackages": ["drizzle-kit@^0.31.11"],
           "postInstall": [],
           "envKeys": [
@@ -152,7 +152,7 @@
         {
           "id": "mysql",
           "label": "MySQL",
-          "runtimePackages": ["typeorm@^1.1.3", "reflect-metadata", "mysql2@^3.24.6"],
+          "runtimePackages": ["typeorm@^1.1.3", "reflect-metadata", "mysql2@^3.27.0"],
           "devPackages": [],
           "postInstall": [],
           "envKeys": [
@@ -258,6 +258,8 @@
             }
           ],
           "nextSteps": [
+            "Before running migrations, check the mysql2 version used by @mikro-orm/mysql. If it is older than 3.27.0, override it to 3.27.0 and reinstall.",
+            "Use TLS with certificate verification for remote MySQL connections.",
             "Set DATABASE_URL in your .env file before running migrations",
             "Run `npx mikro-orm migration:create --initial` to generate your first migration",
             "Run `npx mikro-orm migration:up` to apply pending migrations",
