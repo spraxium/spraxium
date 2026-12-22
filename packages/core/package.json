@@ -61,7 +61,7 @@
     "discord.js": "^14.28.1",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "files": ["dist"],
   "license": "Apache-2.0",

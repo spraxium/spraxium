@@ -10,10 +10,13 @@
   "dependencies": {
     "@embedded-postgres/windows-x64": "18.4.0-beta.17",
     "mongodb-memory-server-core": "12.0.0",
-    "mysql2": "3.24.6",
+    "mysql2": "3.27.0",
     "pg": "8.23.1"
   },
   "allowScripts": {
     "@embedded-postgres/windows-x64": true
+  },
+  "overrides": {
+    "mysql2": "$mysql2"
   }
 }

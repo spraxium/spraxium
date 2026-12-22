@@ -28,7 +28,7 @@
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.23.0"
 }
